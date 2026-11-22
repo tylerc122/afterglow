@@ -26,7 +26,7 @@ import {
   type NowTrack,
 } from '../lib/player'
 import { link } from '../lib/router'
-import { togglePanel, toggleNowPlaying, useUI } from '../lib/ui'
+import { openMenu, togglePanel, toggleNowPlaying, useUI } from '../lib/ui'
 import { Cover } from './Cover'
 import { Icon } from './Icon'
 
@@ -60,6 +60,15 @@ export function PlayerBar() {
     flashTimer.current = window.setTimeout(() => setVolFlash(null), 900)
   }
 
+  // right-click the song for the same menu the track lists have (add to playlist, queue, etc)
+  const onMenu = (e: React.MouseEvent) => {
+    if (!track) return
+    e.preventDefault()
+    // prefer the library's copy, the player's version doesn't know if it's explicit
+    const t = useLibrary.getState().tracks.get(track.id) ?? { ...track, explicit: false }
+    openMenu({ x: e.clientX, y: e.clientY, track: t })
+  }
+
   return (
     <div className="dock">
       {(elsewhere || (sdkStatus === 'error' && !hideErr)) && (
@@ -91,7 +100,7 @@ export function PlayerBar() {
         <div className="pill-wash" aria-hidden="true" />
         {track && <Rail pill={pill} timeEl={timeEl} />}
 
-        <div className="pill-now">
+        <div className="pill-now" onContextMenu={onMenu}>
           {track ? (
             <>
               <button key={track.id} className="pill-art fresh" onClick={() => toggleNowPlaying(true)} aria-label="Open now playing">
