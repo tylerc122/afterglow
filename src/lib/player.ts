@@ -192,9 +192,18 @@ async function isGhost(dev?: { id?: string; name?: string } | null) {
  * Same if the session is stuck on our own dead device from last launch.
  * A paused session on another device is left alone, so opening the laptop never
  * steals the desktop's queue, it just shows it.
+ *
+ * Only once per launch, and only on a real "nothing's playing" answer. The SDK fires
+ * 'ready' again every time it reconnects (wifi blip, the laptop idling), and a failed
+ * request used to look like "no session", so an open laptop at home would grab the
+ * session off your phone mid-drive and pause it, over and over.
  */
+let claimed = false
 async function claimIfIdle(deviceId: string) {
+  if (claimed) return
+  claimed = true
   const st = await refreshRemote()
+  if (st === FAILED) return
   if (!st || (await isGhost(st.device))) {
     try {
       await api('/me/player', { method: 'PUT', body: { device_ids: [deviceId], play: false } })
@@ -243,6 +252,9 @@ function applySdkState(st: Spotify.PlaybackState) {
  */
 const isRealContext = (uri?: string | null) => !!uri && /:(playlist|album|artist|collection|show):?/.test(uri)
 
+/** refreshRemote couldn't reach Spotify, which says nothing about whether anything's playing */
+const FAILED = Symbol('failed')
+
 async function refreshRemote() {
   try {
     const st = await api<any>('/me/player', { query: { additional_types: 'track' } })
@@ -271,7 +283,7 @@ async function refreshRemote() {
     continueShuffle()
     return st
   } catch {
-    return null
+    return FAILED
   }
 }
 
