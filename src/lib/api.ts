@@ -98,7 +98,14 @@ export async function api<T = any>(
       }
       if (res.status === 204) return undefined as T
       const text = await res.text()
-      return (text ? JSON.parse(text) : undefined) as T
+      if (!text) return undefined as T
+      // some write endpoints (queue, looking at you) answer 200 with a body that isn't json,
+      // the request still worked so don't turn that into a failure
+      try {
+        return JSON.parse(text) as T
+      } catch {
+        return text as T
+      }
     }
   } finally {
     release()

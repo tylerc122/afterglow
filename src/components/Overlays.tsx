@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { addToPlaylist, removeManyFromPlaylist, setLiked } from '../lib/actions'
+import { ApiError } from '../lib/api'
 import { isOwned, useLibrary } from '../lib/library'
 import { addToQueue, playUris } from '../lib/player'
 import { back, forward, go, link, useRouter } from '../lib/router'
@@ -104,8 +105,9 @@ export function ContextMenu() {
     try {
       for (const x of picked) await addToQueue(x.uri)
       toast(many ? `Added ${many.length} songs to queue` : 'Added to queue')
-    } catch {
-      toast('Nothing’s playing to queue onto')
+    } catch (e) {
+      // 404 is spotify's "no active device", anything else gets its real message
+      toast(e instanceof ApiError && e.status !== 404 ? `Couldn’t queue that, ${e.message}` : 'Nothing’s playing to queue onto')
     }
   }
 
