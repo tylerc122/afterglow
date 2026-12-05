@@ -98,9 +98,10 @@ export function watchForSite({
   }
 
   const unsubscribe = store.subscribe(check)
+  // skips a beat right after a real change, which still leaves under 30s between pushes
   const heartbeat = every(() => {
     const cur = current()
-    if (cur?.isPlaying) push(cur)
+    if (cur?.isPlaying && (!sent || now() - sent.at >= HEARTBEAT_MS / 2)) push(cur)
   }, HEARTBEAT_MS)
   check()
   return () => {

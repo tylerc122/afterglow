@@ -89,6 +89,11 @@ test('play, heartbeat, seek, skip, pause each tell the site once', () => {
   assert.equal(h.sent.length, 2)
   assert.equal(h.sent[1].progressMs, 4000 + HEARTBEAT_MS)
 
+  // a beat right after a push has nothing new to say
+  h.tick(1000)
+  h.beat()
+  assert.equal(h.sent.length, 2)
+
   h.set({ position: 150_000 }) // seek
   assert.equal(h.sent.length, 3)
   assert.equal(h.sent[2].progressMs, 150_000)
