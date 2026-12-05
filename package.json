@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b",
+    "test": "node --test test/*.test.mjs",
     "app": "vite build && electron .",
     "app:dev": "AFTERGLOW_DEV=1 electron ."
   },

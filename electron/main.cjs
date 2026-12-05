@@ -1,11 +1,12 @@
 // Afterglow as a real Mac app. Uses castlabs' Electron build, which ships
 // Widevine, the DRM module Spotify's player needs (stock Electron and Tauri don't).
 
-const { app, BrowserWindow, components, shell } = require('electron')
+const { app, BrowserWindow, components, ipcMain, shell } = require('electron')
 const http = require('node:http')
 const fs = require('node:fs')
 const path = require('node:path')
 const { registerHistory } = require('./history.cjs')
+const { registerListening } = require('./listening.cjs')
 
 // Spotify only accepts the redirect URI we registered, so the app has to live
 // at exactly this origin, packaged or not.
@@ -14,6 +15,9 @@ const PORT = 5173
 const ORIGIN = `http://${HOST}:${PORT}`
 const DEV = process.env.AFTERGLOW_DEV === '1'
 const DIST = path.join(__dirname, '..', 'dist')
+
+/** tells my site what's playing here, set up once the app's ready */
+let listening = null
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -88,6 +92,10 @@ function createWindow() {
     }
   })
 
+  // the music stops with the window (or a crashed page), so tell the site
+  win.on('closed', () => listening?.stop())
+  win.webContents.on('render-process-gone', () => listening?.stop())
+
   win.loadURL(ORIGIN)
   return win
 }
@@ -104,6 +112,7 @@ app.on('second-instance', () => {
 
 app.whenReady().then(async () => {
   registerHistory()
+  listening = registerListening({ app, ipcMain })
   if (!DEV) await serve()
   const win = createWindow()
   // Widevine is cached after the first launch and ready almost instantly. On the
