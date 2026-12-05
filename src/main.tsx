@@ -7,9 +7,10 @@ import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { handleCallback, isLoggedIn } from './lib/auth'
 import { hydrate, useLibrary } from './lib/library'
-import { initPlayer, usePlayer } from './lib/player'
+import { initPlayer, positionNow, usePlayer } from './lib/player'
 import { startBackgroundSync } from './lib/sync'
 import { startPlayLog } from './lib/stats'
+import { watchForSite } from './lib/siteListening'
 import { Login } from './views/Welcome'
 import { watchLikes } from './lib/burst'
 
@@ -38,6 +39,9 @@ async function boot() {
   watchLikes()
   root.render(<App />)
   initPlayer()
+  // only in the Mac app, which tells my site what's playing (electron/listening.cjs)
+  const nowPlaying = (window as any).afterglow?.nowPlaying
+  if (nowPlaying) watchForSite({ store: usePlayer, positionNow, send: nowPlaying })
   startBackgroundSync()
   startPlayLog()
 }
