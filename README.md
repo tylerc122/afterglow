@@ -12,6 +12,7 @@ Unofficial, not affiliated with or endorsed by Spotify. You need Spotify Premium
 - **Your profile.** Top artists and songs over 4 weeks, 6 months and a year, with how they're moving, plus a listening clock, your eras, your colors and what you've had on repeat.
 - **Ten years of history, if you've got it.** Request your Extended Streaming History from Spotify's privacy page, drop the zips in a folder, and the profile adds a "since 2016" view, hours per year, a weekday-by-hour heatmap, your longest streak, and the first time you played each artist.
 - **Spotify Connect.** It shows up as a device, controls your other devices, and picks up what's playing on your desktop.
+- **Discover.** Music people on Hacker News keep recommending, ranked by how many different people brought it up, with what they said and a link back to each comment. Rows find themselves on Spotify as you scroll, so you can play or open them right there.
 - ⌘K for everything, a full-screen now playing view, the queue, and the device picker.
 
 ## Performance
@@ -56,6 +57,18 @@ For development, run `npm run dev` and `npm run app:dev` side by side. The dev w
 ### Streaming history (optional)
 
 Put the zips from Spotify's Extended Streaming History export in `~/Spotify Data`, or point the app somewhere else with `{"historyDir": "~/wherever"}` in `~/Library/Application Support/Afterglow/config.json` (or `AFTERGLOW_HISTORY_DIR`). All the zips in the folder are read and overlapping exports get de-duped, and dropping in a new export updates the stats in the open window a few seconds later, no restart. Plays the app sees after that are appended to `.data/afterglow_live.ndjson` in that folder, in the export's own format.
+
+### Rebuilding Discover
+
+The list ships as `public/discover.json`. To rebuild it from fresh Hacker News data:
+
+```sh
+node scripts/discover/fetch-hn.mjs /tmp/discover        # music threads + spotify/bandcamp links, via the algolia hn api
+node scripts/discover/filter.mjs /tmp/discover          # drops comments that aren't recommending anything (blob decide)
+node scripts/discover/resolve-links.mjs /tmp/discover   # names for spotify/bandcamp links, no keys needed
+# pull artist/album names out of the remaining comments into /tmp/discover/extract/*.jsonl ({id, recs:[{artist,title,kind,tags}]})
+node scripts/discover/build.mjs /tmp/discover public/discover.json
+```
 
 ## Notes
 
