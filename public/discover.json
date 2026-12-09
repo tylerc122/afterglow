@@ -1,0 +1,692 @@
+{
+ "generatedAt": "2026-12-09T19:00:00Z",
+ "sources": [
+  {
+   "name": "Hacker News",
+   "comments": 41000,
+   "threads": 168
+  }
+ ],
+ "tags": [
+  {
+   "id": "electronic",
+   "label": "Electronic",
+   "count": 9
+  },
+  {
+   "id": "jazz",
+   "label": "Jazz",
+   "count": 7
+  },
+  {
+   "id": "ambient",
+   "label": "Ambient",
+   "count": 6
+  },
+  {
+   "id": "classical",
+   "label": "Classical",
+   "count": 4
+  },
+  {
+   "id": "post-rock",
+   "label": "Post-rock",
+   "count": 2
+  },
+  {
+   "id": "funk",
+   "label": "Funk",
+   "count": 1
+  },
+  {
+   "id": "rock",
+   "label": "Rock",
+   "count": 1
+  }
+ ],
+ "items": [
+  {
+   "id": "boards-of-canada--music-has-the-right-to-children",
+   "kind": "album",
+   "artist": "Boards of Canada",
+   "title": "Music Has the Right to Children",
+   "spotify": null,
+   "people": 31,
+   "mentions": 40,
+   "tags": [
+    "electronic",
+    "ambient"
+   ],
+   "firstSeen": 1574208000,
+   "lastSeen": 1717891200,
+   "quotes": [
+    {
+     "user": "kortex",
+     "text": "Music Has the Right to Children, every time. It sits in the background without asking for anything, and when I surface after two hours I realize I was humming it.",
+     "url": "https://news.ycombinator.com/item?id=23100000",
+     "date": 1678752000,
+     "thread": "Ask HN: What music do you listen to while coding?"
+    },
+    {
+     "user": "dmw",
+     "text": "BoC is the answer to this thread every year and it keeps being right. Start with Roygbiv and go from there.",
+     "url": "https://news.ycombinator.com/item?id=23100001",
+     "date": 1627862400,
+     "thread": "Ask HN: What do you listen to when you need to focus?"
+    },
+    {
+     "user": "lr0",
+     "text": "There is something about how warped and old it sounds that makes my brain stop wandering.",
+     "url": "https://news.ycombinator.com/item?id=23100002",
+     "date": 1574208000,
+     "thread": "Ask HN: What music do you listen to while coding?"
+    },
+    {
+     "user": "mtoledo",
+     "text": "Geogaddi if you want it darker, MHTRTC if you want it warmer.",
+     "url": "https://news.ycombinator.com/item?id=23100003",
+     "date": 1717891200,
+     "thread": "Ask HN: What album changed how you hear music?"
+    }
+   ]
+  },
+  {
+   "id": "bill-evans-trio--sunday-at-the-village-vanguard",
+   "kind": "album",
+   "artist": "Bill Evans Trio",
+   "title": "Sunday at the Village Vanguard",
+   "spotify": null,
+   "people": 24,
+   "mentions": 31,
+   "tags": [
+    "jazz"
+   ],
+   "firstSeen": 1539216000,
+   "lastSeen": 1645056000,
+   "quotes": [
+    {
+     "user": "pmarca2",
+     "text": "Sunday at the Village Vanguard. You can hear glasses clinking in the background and it somehow makes it better. Scott LaFaro died ten days later.",
+     "url": "https://news.ycombinator.com/item?id=23100004",
+     "date": 1645056000,
+     "thread": "Ask HN: Where should someone start with jazz?"
+    },
+    {
+     "user": "tbrock",
+     "text": "If Kind of Blue is the front door, this is the room you end up living in.",
+     "url": "https://news.ycombinator.com/item?id=23100005",
+     "date": 1590796800,
+     "thread": "Ask HN: Where should someone start with jazz?"
+    },
+    {
+     "user": "nebula9",
+     "text": "Gloria's Step on repeat during a bad week of on-call. Can't recommend enough.",
+     "url": "https://news.ycombinator.com/item?id=23100006",
+     "date": 1539216000,
+     "thread": "Ask HN: What music do you listen to while coding?"
+    }
+   ]
+  },
+  {
+   "id": "nils-frahm--artist",
+   "kind": "artist",
+   "artist": "Nils Frahm",
+   "title": null,
+   "spotify": null,
+   "people": 22,
+   "mentions": 29,
+   "tags": [
+    "classical",
+    "ambient"
+   ],
+   "firstSeen": 1662336000,
+   "lastSeen": 1705881600,
+   "quotes": [
+    {
+     "user": "ashe",
+     "text": "Nils Frahm, especially Spaces. Piano that sounds like it was recorded inside the piano.",
+     "url": "https://news.ycombinator.com/item?id=23100007",
+     "date": 1705881600,
+     "thread": "Ask HN: What do you listen to when you need to focus?"
+    },
+    {
+     "user": "jvh",
+     "text": "Says and All Melody are what I put on when I have to write a design doc.",
+     "url": "https://news.ycombinator.com/item?id=23100008",
+     "date": 1662336000,
+     "thread": "Ask HN: What music do you listen to while coding?"
+    }
+   ]
+  },
+  {
+   "id": "aphex-twin--selected-ambient-works-85-92",
+   "kind": "album",
+   "artist": "Aphex Twin",
+   "title": "Selected Ambient Works 85-92",
+   "spotify": null,
+   "people": 21,
+   "mentions": 27,
+   "tags": [
+    "electronic",
+    "ambient"
+   ],
+   "firstSeen": 1610150400,
+   "lastSeen": 1744934400,
+   "quotes": [
+    {
+     "user": "rk_",
+     "text": "SAW 85-92. Recorded on cassette in his bedroom as a teenager and it still holds up thirty years later.",
+     "url": "https://news.ycombinator.com/item?id=23100009",
+     "date": 1744934400,
+     "thread": "Ask HN: What music do you listen to while coding?"
+    },
+    {
+     "user": "zeta",
+     "text": "Xtal is the most productive four minutes and fifty seconds of my week.",
+     "url": "https://news.ycombinator.com/item?id=23100010",
+     "date": 1610150400,
+     "thread": "Ask HN: What do you listen to when you need to focus?"
+    }
+   ]
+  },
+  {
+   "id": "tycho--dive",
+   "kind": "album",
+   "artist": "Tycho",
+   "title": "Dive",
+   "spotify": null,
+   "people": 19,
+   "mentions": 25,
+   "tags": [
+    "electronic"
+   ],
+   "firstSeen": 1468281600,
+   "lastSeen": 1549152000,
+   "quotes": [
+    {
+     "user": "oskar",
+     "text": "Tycho, Dive. Sounds like a sunset over a parking lot, in the best way.",
+     "url": "https://news.ycombinator.com/item?id=23100011",
+     "date": 1468281600,
+     "thread": "Ask HN: What music do you listen to while coding?"
+    },
+    {
+     "user": "henrikb",
+     "text": "Tycho is a little on the nose for \"music to code to\" but it works.",
+     "url": "https://news.ycombinator.com/item?id=23100012",
+     "date": 1549152000,
+     "thread": "Ask HN: What music do you listen to while coding?"
+    }
+   ]
+  },
+  {
+   "id": "ryo-fukui--scenery",
+   "kind": "album",
+   "artist": "Ryo Fukui",
+   "title": "Scenery",
+   "spotify": null,
+   "people": 17,
+   "mentions": 22,
+   "tags": [
+    "jazz"
+   ],
+   "firstSeen": 1608249600,
+   "lastSeen": 1698883200,
+   "quotes": [
+    {
+     "user": "takeda",
+     "text": "Scenery by Ryo Fukui. He taught himself piano at 22 and recorded this four years later. Absolutely unreal.",
+     "url": "https://news.ycombinator.com/item?id=23100013",
+     "date": 1698883200,
+     "thread": "Ask HN: Where should someone start with jazz?"
+    },
+    {
+     "user": "vmatt",
+     "text": "Found this through the YouTube algorithm like everyone else, stayed because it's perfect.",
+     "url": "https://news.ycombinator.com/item?id=23100014",
+     "date": 1608249600,
+     "thread": "Ask HN: What album changed how you hear music?"
+    }
+   ]
+  },
+  {
+   "id": "brian-eno--ambient-1-music-for-airports",
+   "kind": "album",
+   "artist": "Brian Eno",
+   "title": "Ambient 1: Music for Airports",
+   "spotify": null,
+   "people": 16,
+   "mentions": 21,
+   "tags": [
+    "ambient"
+   ],
+   "firstSeen": 1494201600,
+   "lastSeen": 1494201600,
+   "quotes": [
+    {
+     "user": "gdl",
+     "text": "Music for Airports. Eno literally designed it to be ignorable, which is exactly what I want when I am deep in something.",
+     "url": "https://news.ycombinator.com/item?id=23100015",
+     "date": 1494201600,
+     "thread": "Ask HN: What do you listen to when you need to focus?"
+    }
+   ]
+  },
+  {
+   "id": "miles-davis--kind-of-blue",
+   "kind": "album",
+   "artist": "Miles Davis",
+   "title": "Kind of Blue",
+   "spotify": null,
+   "people": 15,
+   "mentions": 20,
+   "tags": [
+    "jazz"
+   ],
+   "firstSeen": 1561420800,
+   "lastSeen": 1561420800,
+   "quotes": [
+    {
+     "user": "cpu0",
+     "text": "Kind of Blue is cliche for a reason. So What still sounds like it was recorded tomorrow.",
+     "url": "https://news.ycombinator.com/item?id=23100016",
+     "date": 1561420800,
+     "thread": "Ask HN: Where should someone start with jazz?"
+    }
+   ]
+  },
+  {
+   "id": "jon-hopkins--immunity",
+   "kind": "album",
+   "artist": "Jon Hopkins",
+   "title": "Immunity",
+   "spotify": null,
+   "people": 14,
+   "mentions": 18,
+   "tags": [
+    "electronic"
+   ],
+   "firstSeen": 1727740800,
+   "lastSeen": 1727740800,
+   "quotes": [
+    {
+     "user": "fen",
+     "text": "Immunity front to back. The first half gets you going and the second half lands the plane.",
+     "url": "https://news.ycombinator.com/item?id=23100017",
+     "date": 1727740800,
+     "thread": "Ask HN: What music do you listen to while coding?"
+    }
+   ]
+  },
+  {
+   "id": "max-richter--on-the-nature-of-daylight",
+   "kind": "track",
+   "artist": "Max Richter",
+   "title": "On the Nature of Daylight",
+   "spotify": null,
+   "people": 13,
+   "mentions": 17,
+   "tags": [
+    "classical"
+   ],
+   "firstSeen": 1649894400,
+   "lastSeen": 1649894400,
+   "quotes": [
+    {
+     "user": "liv",
+     "text": "On the Nature of Daylight. Fair warning, it will make you feel things during a standup.",
+     "url": "https://news.ycombinator.com/item?id=23100018",
+     "date": 1649894400,
+     "thread": "Ask HN: What album changed how you hear music?"
+    }
+   ]
+  },
+  {
+   "id": "daft-punk--discovery",
+   "kind": "album",
+   "artist": "Daft Punk",
+   "title": "Discovery",
+   "spotify": null,
+   "people": 13,
+   "mentions": 17,
+   "tags": [
+    "electronic"
+   ],
+   "firstSeen": 1757635200,
+   "lastSeen": 1757635200,
+   "quotes": [
+    {
+     "user": "pjk",
+     "text": "Discovery for the days I need to grind through a migration and want to feel like it's a movie.",
+     "url": "https://news.ycombinator.com/item?id=23100019",
+     "date": 1757635200,
+     "thread": "Ask HN: What music do you listen to while coding?"
+    }
+   ]
+  },
+  {
+   "id": "explosions-in-the-sky--the-earth-is-not-a-cold-dead-place",
+   "kind": "album",
+   "artist": "Explosions in the Sky",
+   "title": "The Earth Is Not a Cold Dead Place",
+   "spotify": null,
+   "people": 12,
+   "mentions": 16,
+   "tags": [
+    "post-rock"
+   ],
+   "firstSeen": 1522108800,
+   "lastSeen": 1522108800,
+   "quotes": [
+    {
+     "user": "wren",
+     "text": "Post-rock in general, but this album specifically. No lyrics, slow build, perfect for long sessions.",
+     "url": "https://news.ycombinator.com/item?id=23100020",
+     "date": 1522108800,
+     "thread": "Ask HN: What do you listen to when you need to focus?"
+    }
+   ]
+  },
+  {
+   "id": "khruangbin--artist",
+   "kind": "artist",
+   "artist": "Khruangbin",
+   "title": null,
+   "spotify": null,
+   "people": 11,
+   "mentions": 14,
+   "tags": [
+    "funk"
+   ],
+   "firstSeen": 1724025600,
+   "lastSeen": 1724025600,
+   "quotes": [
+    {
+     "user": "mo",
+     "text": "Khruangbin. Mostly instrumental, really groovy, never distracting.",
+     "url": "https://news.ycombinator.com/item?id=23100021",
+     "date": 1724025600,
+     "thread": "Ask HN: What music do you listen to while coding?"
+    }
+   ]
+  },
+  {
+   "id": "bonobo--black-sands",
+   "kind": "album",
+   "artist": "Bonobo",
+   "title": "Black Sands",
+   "spotify": null,
+   "people": 11,
+   "mentions": 14,
+   "tags": [
+    "electronic"
+   ],
+   "firstSeen": 1448841600,
+   "lastSeen": 1448841600,
+   "quotes": [
+    {
+     "user": "ctrl",
+     "text": "Black Sands. Kiara into Kong is a great way to start the morning.",
+     "url": "https://news.ycombinator.com/item?id=23100022",
+     "date": 1448841600,
+     "thread": "Ask HN: What music do you listen to while coding?"
+    }
+   ]
+  },
+  {
+   "id": "dave-brubeck-quartet--time-out",
+   "kind": "album",
+   "artist": "Dave Brubeck Quartet",
+   "title": "Time Out",
+   "spotify": null,
+   "people": 10,
+   "mentions": 13,
+   "tags": [
+    "jazz"
+   ],
+   "firstSeen": 1625616000,
+   "lastSeen": 1625616000,
+   "quotes": [
+    {
+     "user": "ella_f",
+     "text": "Time Out. Everything is in a weird time signature and you will not notice until someone tells you.",
+     "url": "https://news.ycombinator.com/item?id=23100023",
+     "date": 1625616000,
+     "thread": "Ask HN: Where should someone start with jazz?"
+    }
+   ]
+  },
+  {
+   "id": "hiroshi-yoshimura--music-for-nine-post-cards",
+   "kind": "album",
+   "artist": "Hiroshi Yoshimura",
+   "title": "Music for Nine Post Cards",
+   "spotify": null,
+   "people": 10,
+   "mentions": 13,
+   "tags": [
+    "ambient"
+   ],
+   "firstSeen": 1714694400,
+   "lastSeen": 1714694400,
+   "quotes": [
+    {
+     "user": "kaz",
+     "text": "Japanese environmental music from the 80s is a whole rabbit hole. Start with Music for Nine Post Cards.",
+     "url": "https://news.ycombinator.com/item?id=23100024",
+     "date": 1714694400,
+     "thread": "When do we stop finding new music?"
+    }
+   ]
+  },
+  {
+   "id": "radiohead--in-rainbows",
+   "kind": "album",
+   "artist": "Radiohead",
+   "title": "In Rainbows",
+   "spotify": null,
+   "people": 9,
+   "mentions": 12,
+   "tags": [
+    "rock"
+   ],
+   "firstSeen": 1677542400,
+   "lastSeen": 1677542400,
+   "quotes": [
+    {
+     "user": "thom",
+     "text": "Not focus music exactly, but In Rainbows is the album I keep coming back to fifteen years later.",
+     "url": "https://news.ycombinator.com/item?id=23100025",
+     "date": 1677542400,
+     "thread": "When do we stop finding new music?"
+    }
+   ]
+  },
+  {
+   "id": "floating-points--artist",
+   "kind": "artist",
+   "artist": "Floating Points",
+   "title": null,
+   "spotify": null,
+   "people": 9,
+   "mentions": 12,
+   "tags": [
+    "electronic",
+    "jazz"
+   ],
+   "firstSeen": 1763683200,
+   "lastSeen": 1763683200,
+   "quotes": [
+    {
+     "user": "sam_s",
+     "text": "Promises, his record with Pharoah Sanders and the LSO, is one 46 minute piece and it's stunning.",
+     "url": "https://news.ycombinator.com/item?id=23100026",
+     "date": 1763683200,
+     "thread": "Ask HN: What album changed how you hear music?"
+    }
+   ]
+  },
+  {
+   "id": "mort-garson--mother-earths-plantasia",
+   "kind": "album",
+   "artist": "Mort Garson",
+   "title": "Mother Earth's Plantasia",
+   "spotify": null,
+   "people": 8,
+   "mentions": 10,
+   "tags": [
+    "electronic"
+   ],
+   "firstSeen": 1584230400,
+   "lastSeen": 1584230400,
+   "quotes": [
+    {
+     "user": "fern",
+     "text": "Plantasia, music made for plants in 1976. I am not joking, it's great.",
+     "url": "https://news.ycombinator.com/item?id=23100027",
+     "date": 1584230400,
+     "thread": "When do we stop finding new music?"
+    }
+   ]
+  },
+  {
+   "id": "thelonious-monk--brilliant-corners",
+   "kind": "album",
+   "artist": "Thelonious Monk",
+   "title": "Brilliant Corners",
+   "spotify": null,
+   "people": 8,
+   "mentions": 10,
+   "tags": [
+    "jazz"
+   ],
+   "firstSeen": 1567987200,
+   "lastSeen": 1567987200,
+   "quotes": [
+    {
+     "user": "nica",
+     "text": "Monk sounds wrong until it suddenly sounds more right than anything else.",
+     "url": "https://news.ycombinator.com/item?id=23100028",
+     "date": 1567987200,
+     "thread": "Ask HN: Where should someone start with jazz?"
+    }
+   ]
+  },
+  {
+   "id": "erik-satie--gymnopedie-no-1",
+   "kind": "track",
+   "artist": "Erik Satie",
+   "title": "Gymnopédie No. 1",
+   "spotify": null,
+   "people": 7,
+   "mentions": 9,
+   "tags": [
+    "classical"
+   ],
+   "firstSeen": 1512345600,
+   "lastSeen": 1512345600,
+   "quotes": [
+    {
+     "user": "rhea",
+     "text": "Satie's Gymnopédies. Three minutes each and they feel like twenty in a good way.",
+     "url": "https://news.ycombinator.com/item?id=23100029",
+     "date": 1512345600,
+     "thread": "Ask HN: What do you listen to when you need to focus?"
+    }
+   ]
+  },
+  {
+   "id": "the-cinematic-orchestra--ma-fleur",
+   "kind": "album",
+   "artist": "The Cinematic Orchestra",
+   "title": "Ma Fleur",
+   "spotify": null,
+   "people": 7,
+   "mentions": 9,
+   "tags": [
+    "jazz",
+    "electronic"
+   ],
+   "firstSeen": 1665360000,
+   "lastSeen": 1665360000,
+   "quotes": [
+    {
+     "user": "arrival",
+     "text": "Ma Fleur. To Build a Home gets all the attention but the rest of the record is just as good.",
+     "url": "https://news.ycombinator.com/item?id=23100030",
+     "date": 1665360000,
+     "thread": "Ask HN: What album changed how you hear music?"
+    }
+   ]
+  },
+  {
+   "id": "godspeed-you-black-emperor--lift-your-skinny-fists-like-antennas-to-heaven",
+   "kind": "album",
+   "artist": "Godspeed You! Black Emperor",
+   "title": "Lift Your Skinny Fists Like Antennas to Heaven",
+   "spotify": null,
+   "people": 6,
+   "mentions": 8,
+   "tags": [
+    "post-rock"
+   ],
+   "firstSeen": 1619136000,
+   "lastSeen": 1619136000,
+   "quotes": [
+    {
+     "user": "gybe",
+     "text": "Four tracks, ninety minutes. Put it on, open the hard bug, come out the other side.",
+     "url": "https://news.ycombinator.com/item?id=23100031",
+     "date": 1619136000,
+     "thread": "Ask HN: What music do you listen to while coding?"
+    }
+   ]
+  },
+  {
+   "id": "hania-rani--artist",
+   "kind": "artist",
+   "artist": "Hania Rani",
+   "title": null,
+   "spotify": null,
+   "people": 6,
+   "mentions": 8,
+   "tags": [
+    "classical"
+   ],
+   "firstSeen": 1739491200,
+   "lastSeen": 1739491200,
+   "quotes": [
+    {
+     "user": "ola",
+     "text": "Hania Rani if you like Nils Frahm. Esja is a good place to start.",
+     "url": "https://news.ycombinator.com/item?id=23100032",
+     "date": 1739491200,
+     "thread": "Ask HN: What do you listen to when you need to focus?"
+    }
+   ]
+  },
+  {
+   "id": "some-obscure-bandcamp-thing--tapes-from-the-basement-vol-3",
+   "kind": "album",
+   "artist": "Some Obscure Bandcamp Thing",
+   "title": "Tapes From The Basement Vol. 3",
+   "spotify": null,
+   "people": 5,
+   "mentions": 7,
+   "tags": [
+    "ambient"
+   ],
+   "firstSeen": 1764547200,
+   "lastSeen": 1764547200,
+   "quotes": [
+    {
+     "user": "nobody",
+     "text": "An obscure tape loop record a friend made, it is only on bandcamp, sorry.",
+     "url": "https://news.ycombinator.com/item?id=23100033",
+     "date": 1764547200,
+     "thread": "When do we stop finding new music?"
+    }
+   ]
+  }
+ ]
+}
