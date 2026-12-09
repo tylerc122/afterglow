@@ -62,6 +62,7 @@ function Palette() {
       { key: 'a:here', group: 'Actions', title: 'Play on this computer', icon: 'computer', run: () => transferHere() },
       { key: 'a:home', group: 'Actions', title: 'Go home', icon: 'home', run: () => go('/') },
       { key: 'a:liked', group: 'Actions', title: 'Go to Liked songs', icon: 'heart', run: () => go('/liked') },
+      { key: 'a:discover', group: 'Actions', title: 'Go to Discover', sub: 'What Hacker News keeps recommending', icon: 'compass', run: () => go('/discover') },
     ]
     if (p.track) {
       const t = p.track

@@ -18,6 +18,7 @@ import { AlbumView, LikedView, PlaylistView } from './views/Collection'
 import { ArtistView } from './views/ArtistView'
 import { FirstSync } from './views/Welcome'
 import { Profile } from './views/Profile'
+import { Discover } from './views/Discover'
 
 export function App() {
   const route = useRouter((s) => s.route)
@@ -50,6 +51,7 @@ export function App() {
             {route.name === 'album' && <AlbumView id={route.id} />}
             {route.name === 'artist' && <ArtistView id={route.id} />}
             {route.name === 'profile' && <Profile />}
+            {route.name === 'discover' && <Discover />}
           </div>
         </main>
         <PlayerBar />

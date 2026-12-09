@@ -38,6 +38,10 @@ export function Sidebar() {
           <Icon name="home" size={19} />
           Home
         </a>
+        <a href="/discover" onClick={link('/discover')} className={`nav-item ${route.name === 'discover' ? 'active' : ''}`}>
+          <Icon name="compass" size={19} />
+          Discover
+        </a>
         <button className="nav-item" onClick={() => openPalette()}>
           <Icon name="search" size={19} />
           Search

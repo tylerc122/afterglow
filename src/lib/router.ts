@@ -10,11 +10,13 @@ export type Route =
   | { name: 'album'; id: string }
   | { name: 'artist'; id: string }
   | { name: 'profile' }
+  | { name: 'discover' }
 
 export function parse(path: string): Route {
   const [, a, b] = path.split('/')
   if (a === 'liked') return { name: 'liked' }
   if (a === 'you') return { name: 'profile' }
+  if (a === 'discover') return { name: 'discover' }
   if (a === 'playlist' && b) return { name: 'playlist', id: b }
   if (a === 'album' && b) return { name: 'album', id: b }
   if (a === 'artist' && b) return { name: 'artist', id: b }

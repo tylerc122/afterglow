@@ -59,6 +59,12 @@ const paths: Record<string, JSX.Element> = {
       <circle cx="12" cy="12" r="2.2" />
     </g>
   ),
+  compass: (
+    <g>
+      <circle cx="12" cy="12" r="8" />
+      <path d="m14.9 9.1-1.7 4.1-4.1 1.7 1.7-4.1Z" />
+    </g>
+  ),
   user: <path d="M12 12a3.8 3.8 0 1 0 0-7.6 3.8 3.8 0 0 0 0 7.6Zm-7 7.5c.8-3.2 3.6-5 7-5s6.2 1.8 7 5" />,
   link: <path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1" />,
   trash: <path d="M5 7h14M10 7V5h4v2M7 7l.8 12h8.4L17 7" />,
