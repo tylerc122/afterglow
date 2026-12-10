@@ -3,13 +3,15 @@
 // profile page can draw from. Runs on a worker thread so the window never stalls.
 // Every zip in the folder is read, overlapping exports are de-duplicated, so a
 // new export can just be dropped next to the old ones.
+// With `mode: 'taste'` it builds the taste profile "Your week" picks from
+// instead (electron/taste.cjs), with Afterglow's own live plays mixed in.
 
 const { workerData, parentPort } = require('node:worker_threads')
 const { execFileSync } = require('node:child_process')
 const fs = require('node:fs')
 const path = require('node:path')
 
-const { dir } = workerData
+const { dir, mode } = workerData
 const STREAM_MS = 30_000 // Spotify counts a play as a "stream" past 30 seconds
 
 const norm = (s) =>
@@ -45,6 +47,20 @@ function readRows() {
   }
   rows.sort((a, b) => (a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0))
   return rows
+}
+
+/** plays Afterglow saw itself, same row shape as the export */
+function readLive() {
+  try {
+    return fs
+      .readFileSync(path.join(dir, '.data', 'afterglow_live.ndjson'), 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((l) => JSON.parse(l))
+      .filter((r) => r.spotify_track_uri)
+  } catch {
+    return []
+  }
 }
 
 function summarize(rows) {
@@ -172,7 +188,10 @@ function summarize(rows) {
 }
 
 try {
-  parentPort.postMessage({ ok: true, summary: summarize(readRows()) })
+  if (mode === 'taste') {
+    const { buildProfile } = require('./taste.cjs')
+    parentPort.postMessage({ ok: true, profile: buildProfile([...readRows(), ...readLive()]) })
+  } else parentPort.postMessage({ ok: true, summary: summarize(readRows()) })
 } catch (e) {
   parentPort.postMessage({ ok: false, error: String(e?.message || e) })
 }
