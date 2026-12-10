@@ -116,4 +116,4 @@ function registerHistory() {
   watchHistory()
 }
 
-module.exports = { registerHistory }
+module.exports = { registerHistory, historyDir }

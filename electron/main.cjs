@@ -5,7 +5,8 @@ const { app, BrowserWindow, components, ipcMain, shell } = require('electron')
 const http = require('node:http')
 const fs = require('node:fs')
 const path = require('node:path')
-const { registerHistory } = require('./history.cjs')
+const { registerHistory, historyDir } = require('./history.cjs')
+const { registerWeekly } = require('./weekly.cjs')
 const { registerListening } = require('./listening.cjs')
 
 // Spotify only accepts the redirect URI we registered, so the app has to live
@@ -112,6 +113,7 @@ app.on('second-instance', () => {
 
 app.whenReady().then(async () => {
   registerHistory()
+  registerWeekly({ historyDir })
   listening = registerListening({ app, ipcMain })
   if (!DEV) await serve()
   const win = createWindow()
