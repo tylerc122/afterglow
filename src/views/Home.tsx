@@ -1,6 +1,7 @@
 // Home. No algorithmic shelves (Spotify took those away anyway). Instead:
-// a greeting, the places you were just in, and the spectrum, every playlist
-// you've made laid out by the color of its cover.
+// a greeting, this week's mix up top (one click and it's playing), the places
+// you were just in, and the spectrum, every playlist you've made laid out by
+// the color of its cover.
 
 import { memo, useEffect, useState } from 'react'
 import { api } from '../lib/api'
@@ -13,6 +14,7 @@ import { playContext, usePlayer } from '../lib/player'
 import { go, link } from '../lib/router'
 import type { Images, Playlist } from '../lib/types'
 import { useUI } from '../lib/ui'
+import { canBuild, ensureWeek, playWeek, useWeekly } from '../lib/weekly'
 import { Cover, LikedCover } from '../components/Cover'
 import { Icon } from '../components/Icon'
 
@@ -37,6 +39,7 @@ export function Home() {
   useEffect(() => {
     useUI.setState({ topTitle: '', showTopTitle: false })
     useAmbient.setState({ page: null })
+    ensureWeek()
   }, [])
 
   useEffect(() => {
@@ -94,6 +97,8 @@ export function Home() {
         </p>
       </section>
 
+      <WeekCard />
+
       {tiles.length > 0 && (
         <section className="section">
           <h2 className="section-title">Jump back in</h2>
@@ -107,6 +112,45 @@ export function Home() {
 
       <Spectrum playlists={order.map((id) => playlists[id]).filter((p) => p && isOwned(p, me) && p.images.sm)} />
     </div>
+  )
+}
+
+/** this week's mix, one click from launch */
+function WeekCard() {
+  const week = useWeekly((s) => s.week)
+  const status = useWeekly((s) => s.status)
+  const progress = useWeekly((s) => s.progress)
+  const playing = usePlayer((s) => !!s.track && !s.paused && !!week?.tracks.some((t) => t.track.uri === s.track?.uri))
+  const tracks = week?.tracks ?? []
+  if (!tracks.length && !(canBuild && status === 'building')) return null
+  const fresh = tracks.filter((t) => t.kind !== 'deep')
+  const names = [...new Set(fresh.map((t) => t.track.artists[0]?.name ?? t.artist))].slice(0, 3)
+  return (
+    <section className="section">
+      <div className="wkc">
+        <a className="wkc-mosaic" href="/week" onClick={link('/week')} aria-label="Open Your week">
+          {[0, 1, 2, 3].map((i) => (
+            <Cover key={i} images={tracks[i]?.track.images ?? {}} size="md" className="wkc-art" />
+          ))}
+        </a>
+        <div className="wkc-text">
+          <div className="kicker">Your week</div>
+          <a className="wkc-title" href="/week" onClick={link('/week')}>
+            {tracks.length ? `${tracks.length} songs you haven’t heard` : 'Putting your week together'}
+          </a>
+          <p className="wkc-line">
+            {tracks.length
+              ? `${names.join(', ')} and ${Math.max(0, fresh.length - names.length)} more you’ve never played, plus a few you missed by artists you love`
+              : (progress?.text ?? 'Reading your listening history')}
+          </p>
+        </div>
+        {tracks.length > 0 && (
+          <button className="play-xl" onClick={() => playWeek(0)} aria-label={playing ? 'Playing your week' : 'Play your week'}>
+            <Icon name="play" size={24} />
+          </button>
+        )}
+      </div>
+    </section>
   )
 }
 
