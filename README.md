@@ -12,6 +12,7 @@ Unofficial, not affiliated with or endorsed by Spotify. You need Spotify Premium
 - **Your profile.** Top artists and songs over 4 weeks, 6 months and a year, with how they're moving, plus a listening clock, your eras, your colors and what you've had on repeat.
 - **Ten years of history, if you've got it.** Request your Extended Streaming History from Spotify's privacy page, drop the zips in a folder, and the profile adds a "since 2016" view, hours per year, a weekday-by-hour heatmap, your longest streak, and the first time you played each artist.
 - **Spotify Connect.** It shows up as a device, controls your other devices, and picks up what's playing on your desktop.
+- **Your week.** A Discover Weekly of my own, since Spotify won't hand theirs to other apps anymore. Every Monday it picks 30 songs: 20 from artists I've never played once, 8 I haven't heard from artists I love, and a couple further out (two steps from someone I love, or something that sounds like what I was into in 2019). It works from the streaming history plus who sounds like who on ListenBrainz, says why each one's there, and opens on one suggestion with Play, Love and Not for me. What I love or turn down (or skip in the first 30 seconds) shapes the next week.
 - **Discover.** Music people on Hacker News keep recommending, ranked by how many different people brought it up, with what they said and a link back to each comment. Rows find themselves on Spotify as you scroll, so you can play or open them right there.
 - ⌘K for everything, a full-screen now playing view, the queue, and the device picker.
 
@@ -57,6 +58,14 @@ For development, run `npm run dev` and `npm run app:dev` side by side. The dev w
 ### Streaming history (optional)
 
 Put the zips from Spotify's Extended Streaming History export in `~/Spotify Data`, or point the app somewhere else with `{"historyDir": "~/wherever"}` in `~/Library/Application Support/Afterglow/config.json` (or `AFTERGLOW_HISTORY_DIR`). All the zips in the folder are read and overlapping exports get de-duped, and dropping in a new export updates the stats in the open window a few seconds later, no restart. Plays the app sees after that are appended to `.data/afterglow_live.ndjson` in that folder, in the export's own format.
+
+### Your week
+
+Needs the streaming history above. The first build looks up the artists you love on MusicBrainz (one request a second, so a minute or two), after that the cache in the app's data folder makes it quick. To see what it'd pick without the app:
+
+```sh
+node scripts/weekly/run.mjs /tmp/candidates.json        # new artists, with the seeds that found each one
+```
 
 ### Rebuilding Discover
 
