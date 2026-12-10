@@ -264,7 +264,7 @@ export function notForMe(t: WeekTrack) {
   remember({ type: 'no', artist: t.artist, mbid: t.mbid, seeds: seedsOf(t), uri: t.track.uri, kind: t.kind })
   // it's playing right now, so it goes now too
   if (usePlayer.getState().track?.uri === t.track.uri) nextSong()
-  toast(`Got it, less like ${t.artist}`, {
+  toast(t.kind === 'deep' ? `Got it, not that one` : `Got it, less like ${t.artist}`, {
     ms: 5000,
     action: {
       label: 'Undo',

@@ -195,3 +195,9 @@ test('a known artist one letter off still counts as known, only for longer names
   assert.ok(!T.nearKnown('dodie', known))
   assert.ok(!T.nearKnown('Steve Reich', known))
 })
+
+test('feedback: not for me on a deep cut leaves the loved artist alone', () => {
+  const r = T.applyFeedback(seeds, [{ type: 'no', kind: 'deep', artist: 'Bill Evans', seeds: [] }])
+  assert.ok(!r.banned.has('bill evans'))
+  assert.equal(r.disliked.length, 0)
+})

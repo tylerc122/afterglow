@@ -173,7 +173,8 @@ function eraSeeds(profile, { now = profile.builtFor || Date.now(), n = 6, skip =
  * Love: the artist joins the seeds, and the seeds that found it get louder.
  * Not for me: the artist's gone for good, its lookalikes count against, and the
  * seeds that suggested it get quieter. A quick skip is half a "not for me", two
- * of them and it's gone too.
+ * of them and it's gone too. For a deep cut (a song by an artist I already
+ * love) it's only ever about that one song, which the page keeps out itself.
  */
 function applyFeedback(seeds, feedback = []) {
   const byKey = new Map(seeds.map((s) => [s.key, { ...s }]))
@@ -194,7 +195,8 @@ function applyFeedback(seeds, feedback = []) {
     if (f.type === 'love' && !byKey.has(key) && !extraSeeds.some((s) => s.key === key)) {
       extraSeeds.push({ key, name: f.artist, mbid: f.mbid, plays: 0, weight: mid, mult: 1, loved: true })
     }
-    if (f.type === 'no' || f.type === 'soft') {
+    // turning down one song by an artist I love is about the song, it just doesn't come back
+    if ((f.type === 'no' || f.type === 'soft') && f.kind !== 'deep') {
       const n = (softs.get(key) || 0) + (f.type === 'no' ? 2 : 1)
       softs.set(key, n)
       if (n >= 2) {
