@@ -14,7 +14,7 @@ import { playContext, usePlayer } from '../lib/player'
 import { go, link } from '../lib/router'
 import type { Images, Playlist } from '../lib/types'
 import { useUI } from '../lib/ui'
-import { canBuild, ensureWeek, playWeek, useWeekly } from '../lib/weekly'
+import { canBuild, ensureWeek, playWeek, prepareMix, useWeekly } from '../lib/weekly'
 import { Cover, LikedCover } from '../components/Cover'
 import { Icon } from '../components/Icon'
 
@@ -115,11 +115,16 @@ export function Home() {
   )
 }
 
-/** this week's mix, one click from launch */
+/** this week's mix (the one I picked to open first), one click from launch */
 function WeekCard() {
-  const week = useWeekly((s) => s.week)
-  const status = useWeekly((s) => s.status)
-  const progress = useWeekly((s) => s.progress)
+  const mixId = useWeekly((s) => s.defaultMix)
+  const week = useWeekly((s) => (s.defaultMix ? s.weeks[s.defaultMix] : null))
+  const mix = useWeekly((s) => s.mixes.find((m) => m.id === s.defaultMix))
+  const status = useWeekly((s) => (s.defaultMix && s.filling[s.defaultMix] ? 'building' : s.status))
+  const progress = useWeekly((s) => (s.defaultMix && s.filling[s.defaultMix]) || s.progress)
+  useEffect(() => {
+    if (mixId && useWeekly.getState().status === 'ready') prepareMix(mixId)
+  }, [mixId])
   const playing = usePlayer((s) => !!s.track && !s.paused && !!week?.tracks.some((t) => t.track.uri === s.track?.uri))
   const tracks = week?.tracks ?? []
   if (!tracks.length && !(canBuild && status === 'building')) return null
@@ -134,7 +139,7 @@ function WeekCard() {
           ))}
         </a>
         <div className="wkc-text">
-          <div className="kicker">Your week</div>
+          <div className="kicker">{mix && mix.id !== 'all' ? `Your week · ${mix.name}` : 'Your week'}</div>
           <a className="wkc-title" href="/week" onClick={link('/week')}>
             {tracks.length ? `${tracks.length} songs you haven’t heard` : 'Putting your week together'}
           </a>
@@ -145,7 +150,7 @@ function WeekCard() {
           </p>
         </div>
         {tracks.length > 0 && (
-          <button className="play-xl" onClick={() => playWeek(0)} aria-label={playing ? 'Playing your week' : 'Play your week'}>
+          <button className="play-xl" onClick={() => playWeek(0, mixId)} aria-label={playing ? 'Playing your week' : 'Play your week'}>
             <Icon name="play" size={24} />
           </button>
         )}

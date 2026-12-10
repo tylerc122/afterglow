@@ -4069,3 +4069,93 @@ html.idle .pf-avatar::before {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* the mix switcher: plain text tabs, the one on show gets a lighter card and a hairline in the accent */
+.wk-mixes-wrap {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px 20px;
+  margin: -6px 0 34px;
+  flex-wrap: wrap;
+}
+.wk-mixes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.wk-mix {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  max-width: 300px;
+  min-height: 58px;
+  padding: 10px 14px 11px;
+  border-radius: var(--r);
+  text-align: left;
+  background: rgba(255, 255, 255, 0.035);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  transition: background var(--fast), box-shadow var(--fast);
+}
+.wk-mix:hover {
+  background: rgba(255, 255, 255, 0.065);
+}
+.wk-mix.on {
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 0 0 1px var(--hair-strong);
+}
+.wk-mix::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 0;
+  height: 1.5px;
+  border-radius: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--base) var(--ease);
+}
+.wk-mix.on::after {
+  transform: scaleX(1);
+}
+.wk-mix-name {
+  max-width: 100%;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wk-mix.on .wk-mix-name {
+  color: var(--text);
+}
+.wk-mix-sub {
+  font-size: 11.5px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.wk-mix-first {
+  color: var(--text-2);
+}
+.wk-first {
+  height: 28px;
+  padding: 0 4px;
+  margin-bottom: 14px;
+  font-size: 12.5px;
+  color: var(--text-3);
+  text-decoration: underline;
+  text-decoration-color: var(--hair-strong);
+  text-underline-offset: 3px;
+  transition: color var(--fast);
+}
+.wk-first:hover {
+  color: var(--text);
+}
+.wk-list-sec {
+  animation: view-in var(--base) ease-out;
+}

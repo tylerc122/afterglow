@@ -1,7 +1,8 @@
-// Your week. Opens on one suggestion, big, with why it's there and the three
-// things you'd do with it (play, love, not for me). The whole week sits under it
-// as a list you can play straight through. Keys: space plays, → next, L love,
-// X not for me.
+// Your week. A row of mixes up top (one per taste group, the one I live in
+// first, plus Everything), then one suggestion from the mix, big, with why it's
+// there and the three things you'd do with it (play, love, not for me). The
+// whole week sits under it as a list you can play straight through.
+// Keys: space plays, → next, L love, X not for me.
 
 import { memo, useEffect, useRef } from 'react'
 import { useAmbient } from '../lib/ambient'
@@ -10,7 +11,7 @@ import { time } from '../lib/format'
 import { toggle, usePlayer } from '../lib/player'
 import { link } from '../lib/router'
 import { useUI } from '../lib/ui'
-import { canBuild, ensureWeek, love, notForMe, playWeek, reroll, useWeekly, weekIsStale, type WeekTrack } from '../lib/weekly'
+import { canBuild, ensureWeek, love, notForMe, openMix, playWeek, reroll, setDefaultMix, useWeekly, weekIsStale, type MixInfo, type WeekTrack } from '../lib/weekly'
 import { KIND_LABEL } from '../lib/weeklyPick'
 import { Cover } from '../components/Cover'
 import { Icon } from '../components/Icon'
@@ -20,14 +21,18 @@ const weekOf = (start: number) => new Date(start).toLocaleDateString(undefined, 
 export function YourWeek() {
   const week = useWeekly((s) => s.week)
   const status = useWeekly((s) => s.status)
+  const current = useWeekly((s) => s.current)
+  const filling = useWeekly((s) => (s.current ? s.filling[s.current] : undefined))
+  const mixes = useWeekly((s) => s.mixes)
   const focus = useWeekly((s) => s.focus)
   const playingUri = usePlayer((s) => s.track?.uri)
   const titleRef = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
+    // (a new Monday gets new candidates and fresh mixes on its own, see ensureWeek)
     ensureWeek()
-    // the app was left open over a weekend: Monday gets a new week
-    if (weekIsStale() && canBuild) reroll()
+    const c = useWeekly.getState().current
+    if (weekIsStale() && c) openMix(c)
   }, [])
 
   // the title slides into the top bar once it scrolls away
@@ -45,7 +50,7 @@ export function YourWeek() {
   }, [])
 
   const tracks = week?.tracks ?? []
-  const current = tracks[Math.min(focus, tracks.length - 1)]
+  const shown = week && week.mix === current ? tracks[Math.min(focus, tracks.length - 1)] : undefined
 
   // the suggestion on show follows the music while the week's playing
   useEffect(() => {
@@ -56,12 +61,12 @@ export function YourWeek() {
   // with nothing playing, the suggestion's cover lights the room
   useEffect(() => {
     let alive = true
-    const art = current?.track.images.sm
+    const art = shown?.track.images.sm
     if (art) getPalette(art).then((p) => alive && useAmbient.setState({ page: p }))
     return () => {
       alive = false
     }
-  }, [current?.track.images.sm])
+  }, [shown?.track.images.sm])
   useEffect(() => () => useAmbient.setState({ page: null }), [])
 
   useWeekKeys()
@@ -72,7 +77,7 @@ export function YourWeek() {
   return (
     <div className="page wk">
       <header className="wk-head">
-        <div className="kicker">{week ? `Week of ${weekOf(week.start)} · ${tracks.length} songs` : 'Every Monday'}</div>
+        <div className="kicker">{week ? `Week of ${weekOf(week.start)} · ${mixes.length} mixes` : 'Every Monday'}</div>
         <h1 className="display display-md" ref={titleRef}>
           Your week
         </h1>
@@ -86,14 +91,16 @@ export function YourWeek() {
         </nav>
       </header>
 
-      {current ? (
-        <Focus t={current} n={tracks.indexOf(current)} total={tracks.length} />
+      {mixes.length > 0 && <Mixes mixes={mixes} />}
+
+      {shown && !filling ? (
+        <Focus t={shown} n={tracks.indexOf(shown)} total={tracks.length} />
       ) : (
         <Empty />
       )}
 
-      {tracks.length > 0 && (
-        <section className="section wk-list-sec">
+      {shown && !filling && (
+        <section className="section wk-list-sec" key={current ?? ''}>
           <div className="wk-list-head">
             <div>
               <h2 className="section-title">The whole week</h2>
@@ -107,7 +114,7 @@ export function YourWeek() {
                 <BuildLine compact />
               ) : (
                 canBuild && (
-                  <button className="d-btn" onClick={() => reroll()} title="Thirty different songs, this week’s feedback counts">
+                  <button className="d-btn" onClick={() => reroll(current)} title="Thirty different songs for this mix, this week’s feedback counts">
                     <Icon name="shuffle" size={13} />
                     Reroll
                   </button>
@@ -136,6 +143,43 @@ export function YourWeek() {
     </div>
   )
 }
+
+/** the mix switcher: one per taste group, the one I listen to most first, and Everything */
+function Mixes({ mixes }: { mixes: MixInfo[] }) {
+  const current = useWeekly((s) => s.current)
+  const defaultMix = useWeekly((s) => s.defaultMix)
+  const cur = mixes.find((m) => m.id === current)
+  return (
+    <div className="wk-mixes-wrap">
+      <div className="wk-mixes" role="tablist" aria-label="Mixes">
+        {mixes.map((m) => (
+          <button
+            key={m.id}
+            role="tab"
+            aria-selected={m.id === current}
+            className={`wk-mix ${m.id === current ? 'on' : ''}`}
+            onClick={() => m.id !== current && openMix(m.id)}
+            title={m.artists.slice(0, 8).join(', ')}
+          >
+            <span className="wk-mix-name">{m.name}</span>
+            <span className="wk-mix-sub">
+              {m.id === 'all' ? 'a bit of all of it' : [m.subtitle, lately(m.now)].filter(Boolean).join(' · ')}
+              {m.id === defaultMix && <span className="wk-mix-first"> · opens first</span>}
+            </span>
+          </button>
+        ))}
+      </div>
+      {cur && cur.id !== defaultMix && (
+        <button className="wk-first" onClick={() => setDefaultMix(cur.id)}>
+          Open this one first
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** "38% of what you play lately", rounded so tiny groups don't read as 0% */
+const lately = (share: number) => (share >= 0.01 ? `${Math.round(share * 100)}% of your listening lately` : 'barely lately')
 
 /** the one suggestion, big */
 function Focus({ t, n, total }: { t: WeekTrack; n: number; total: number }) {
@@ -268,8 +312,9 @@ const Row = memo(function Row({ t, i, on, playing }: { t: WeekTrack; i: number; 
   )
 })
 
-function BuildLine({ compact }: { compact?: boolean }) {
-  const p = useWeekly((s) => s.progress)
+function BuildLine({ compact, progress }: { compact?: boolean; progress?: { done: number; total: number; text: string } }) {
+  const mine = useWeekly((s) => s.progress)
+  const p = progress ?? mine
   const frac = p?.total ? p.done / p.total : 0
   return (
     <div className={`wk-build ${compact ? 'compact' : ''}`} role="status">
@@ -284,6 +329,18 @@ function BuildLine({ compact }: { compact?: boolean }) {
 function Empty() {
   const status = useWeekly((s) => s.status)
   const error = useWeekly((s) => s.error)
+  const filling = useWeekly((s) => (s.current ? s.filling[s.current] : undefined))
+  const mix = useWeekly((s) => s.mixes.find((m) => m.id === s.current))
+  if (filling)
+    return (
+      <section className="wk-focus wk-empty">
+        <div className="wk-empty-text">
+          <h2 className="wk-title">Putting {mix ? mix.name : 'this mix'} together</h2>
+          <p className="wk-why">Finding a song you haven’t heard for each pick, it takes about half a minute the first time a mix opens each week.</p>
+          <BuildLine progress={filling} />
+        </div>
+      </section>
+    )
   if (status === 'idle' || status === 'loading') return <section className="wk-focus wk-empty" />
   if (status === 'building')
     return (
@@ -295,6 +352,16 @@ function Empty() {
             one takes a minute or two, after that it’s quick.
           </p>
           <BuildLine />
+        </div>
+      </section>
+    )
+  if (mix && canBuild && status === 'ready' && !error) return <section className="wk-focus wk-empty" />
+  if (mix && !canBuild)
+    return (
+      <section className="wk-focus wk-empty">
+        <div className="wk-empty-text">
+          <h2 className="wk-title">{mix.name}</h2>
+          <p className="wk-why">This mix gets its songs in the Mac app, open it there and it’ll be waiting.</p>
         </div>
       </section>
     )
