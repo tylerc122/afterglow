@@ -19,6 +19,7 @@ import { ArtistView } from './views/ArtistView'
 import { FirstSync } from './views/Welcome'
 import { Profile } from './views/Profile'
 import { Discover } from './views/Discover'
+import { YourWeek } from './views/YourWeek'
 
 export function App() {
   const route = useRouter((s) => s.route)
@@ -52,6 +53,7 @@ export function App() {
             {route.name === 'artist' && <ArtistView id={route.id} />}
             {route.name === 'profile' && <Profile />}
             {route.name === 'discover' && <Discover />}
+            {route.name === 'week' && <YourWeek />}
           </div>
         </main>
         <PlayerBar />

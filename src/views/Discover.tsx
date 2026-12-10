@@ -1,4 +1,4 @@
-// Discover. What people on Hacker News keep recommending, ranked by how many
+// Discover, the second tab of Your week. What people on Hacker News keep recommending, ranked by how many
 // different people brought it up. The list is a static file, rows find
 // themselves on Spotify as they scroll into view (lib/discover.ts).
 
@@ -143,6 +143,14 @@ export function Discover() {
         <h1 className="display display-md" ref={titleRef}>
           Discover
         </h1>
+        <nav className="wk-tabs">
+          <a href="/week" onClick={link('/week')}>
+            Picked for you
+          </a>
+          <a href="/discover" className="on" onClick={link('/discover')}>
+            What Hacker News recommends
+          </a>
+        </nav>
         <p className="disc-line">What people on Hacker News keep recommending, ranked by how many different people brought it up.</p>
       </header>
 

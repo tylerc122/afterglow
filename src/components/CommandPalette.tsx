@@ -13,6 +13,7 @@ import type { Images, Track } from '../lib/types'
 import { closePalette, toggleNowPlaying, useUI } from '../lib/ui'
 import { Cover, LikedCover } from './Cover'
 import { Icon } from './Icon'
+import { canBuild, opensOnLaunch, playWeek, reroll, setOpensOnLaunch, useWeekly } from '../lib/weekly'
 
 type Item = {
   key: string
@@ -62,7 +63,17 @@ function Palette() {
       { key: 'a:here', group: 'Actions', title: 'Play on this computer', icon: 'computer', run: () => transferHere() },
       { key: 'a:home', group: 'Actions', title: 'Go home', icon: 'home', run: () => go('/') },
       { key: 'a:liked', group: 'Actions', title: 'Go to Liked songs', icon: 'heart', run: () => go('/liked') },
-      { key: 'a:discover', group: 'Actions', title: 'Go to Discover', sub: 'What Hacker News keeps recommending', icon: 'compass', run: () => go('/discover') },
+      { key: 'a:week', group: 'Actions', title: 'Go to Your week', sub: 'New music picked from what you play', icon: 'compass', run: () => go('/week') },
+      { key: 'a:playweek', group: 'Actions', title: 'Play your week', icon: 'play', run: () => (useWeekly.getState().week ? playWeek(0) : go('/week')) },
+      ...(canBuild ? [{ key: 'a:reroll', group: 'Actions', title: 'Reroll your week', sub: 'Thirty different songs', icon: 'shuffle', run: () => (go('/week'), reroll()) }] : []),
+      {
+        key: 'a:weeklaunch',
+        group: 'Actions',
+        title: opensOnLaunch() ? 'Open Home when Afterglow starts' : 'Open Your week when Afterglow starts',
+        icon: 'compass',
+        run: () => setOpensOnLaunch(!opensOnLaunch()),
+      },
+      { key: 'a:discover', group: 'Actions', title: 'Go to Hacker News picks', sub: 'What Hacker News keeps recommending', icon: 'compass', run: () => go('/discover') },
     ]
     if (p.track) {
       const t = p.track

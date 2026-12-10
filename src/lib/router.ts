@@ -11,12 +11,14 @@ export type Route =
   | { name: 'artist'; id: string }
   | { name: 'profile' }
   | { name: 'discover' }
+  | { name: 'week' }
 
 export function parse(path: string): Route {
   const [, a, b] = path.split('/')
   if (a === 'liked') return { name: 'liked' }
   if (a === 'you') return { name: 'profile' }
   if (a === 'discover') return { name: 'discover' }
+  if (a === 'week') return { name: 'week' }
   if (a === 'playlist' && b) return { name: 'playlist', id: b }
   if (a === 'album' && b) return { name: 'album', id: b }
   if (a === 'artist' && b) return { name: 'artist', id: b }
@@ -26,6 +28,11 @@ export function parse(path: string): Route {
 type RouterState = { path: string; route: Route; depth: number; maxDepth: number }
 
 const initialDepth = (history.state?.depth as number) ?? 0
+
+// "open Your week when Afterglow starts" (⌘K turns it on), only for a plain launch on Home
+try {
+  if (location.pathname === '/' && localStorage.getItem('afterglow.openWeek') === '1') history.replaceState(history.state, '', '/week')
+} catch {}
 
 export const useRouter = create<RouterState>(() => ({
   path: location.pathname,
