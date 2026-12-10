@@ -1,7 +1,7 @@
 // node --test test/  picking songs and ordering the week (src/lib/weeklyPick.ts)
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { bestTrack, capBy, interleave, planWeek, searchName, weekId, why } from '../src/lib/weeklyPick.ts'
+import { StopBuild, bestTrack, capBy, dropNearDuplicates, fillWeek, interleave, planWeek, searchName, weekId, why } from '../src/lib/weeklyPick.ts'
 
 const tr = (name, artist, extra = {}) => ({ uri: `spotify:track:${name}`, name, duration_ms: 200_000, artists: [{ name: artist }], ...extra })
 
@@ -103,5 +103,54 @@ test('planWeek skips artists from recent weeks and plans every lane', () => {
   assert.deepEqual(
     again.lanes[0].picks.map((p) => p.artist),
     fresh.picks.map((p) => p.artist),
+  )
+})
+
+test('planWeek spreads new artists across popularity tiers and seeds', () => {
+  const c = (name, seed, tier) => ({ name, mbid: name, score: 1, because: [{ name: seed }], tier })
+  const tiers = ['known', 'mid', 'deep']
+  const mix = {
+    newArtists: Array.from({ length: 60 }, (_, i) => c(`N${i}`, `Seed ${i % 12}`, tiers[i % 3])),
+    rabbitHoles: [],
+    eraPicks: [],
+    lovedArtists: [],
+  }
+  const plan = planWeek(mix, { id: '2026-W50:g:x', roll: 0, usedNew: new Set(), usedDeep: new Set() })
+  const first20 = plan.lanes[0].picks.slice(0, 20)
+  for (const t of tiers) assert.ok(first20.filter((p) => p.tier === t).length >= 4, t)
+  const perSeed = new Map()
+  for (const p of first20) perSeed.set(p.because[0].name, (perSeed.get(p.because[0].name) ?? 0) + 1)
+  assert.ok(Math.max(...perSeed.values()) <= 2)
+})
+
+test('one artist under two names only shows up once', () => {
+  assert.deepEqual(
+    dropNearDuplicates(['Bill Evans', 'Bill Evans Trio', 'The Bill Evans Trio', 'Bill Withers'], (x) => x),
+    ['Bill Evans', 'Bill Withers'],
+  )
+})
+
+test('a guest on other people’s songs doesn’t pass for their own catalog', () => {
+  // Adam Levine's search: mostly Kanye and friends with him featured
+  const results = [tr('Heartless', 'Kanye West'), tr('Lost Stars', 'Adam Levine'), tr('Stereo Hearts', 'Gym Class Heroes'), tr('Locked Away', 'R. City'), tr('Yesterday', 'Adam Levine'), tr('Moves Like Jagger', 'Maroon 5'), tr('Gold', 'Kiiara'), tr('Wait', 'Maroon 5')]
+  const minOwn = Math.max(2, Math.ceil(results.length * 0.4))
+  assert.equal(bestTrack(results, 'Adam Levine', () => false, { minOwn }), null)
+})
+
+test('a long rate limit stops the whole build instead of failing every pick', async () => {
+  const plan = { lanes: [{ want: 2, picks: [{ kind: 'new', artist: 'A', because: [] }, { kind: 'new', artist: 'B', because: [] }] }], extra: [], total: 2 }
+  await assert.rejects(
+    fillWeek(plan, async () => {
+      throw new StopBuild('cooling off')
+    }),
+    /cooling off/,
+  )
+  const { found } = await fillWeek(plan, async (p) => {
+    if (p.artist === 'A') throw new Error('just this one')
+    return p
+  })
+  assert.deepEqual(
+    found.map((p) => p.artist),
+    ['B'],
   )
 })

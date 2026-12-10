@@ -34,6 +34,8 @@ export type Pick = {
   ambiguous?: boolean
   /** the loved artist's play count, for deep cuts */
   plays?: number
+  /** how well known they are, for spreading a week across popularity */
+  tier?: 'known' | 'mid' | 'deep'
 }
 
 /** lowercase, no accents or punctuation, "&" reads as "and", no leading "the" */
@@ -188,54 +190,135 @@ export function interleave<T extends { kind: Kind; because: Because[]; artist: s
 // ---- planning a week ----
 
 /** what the main process hands back (electron/weekly-engine.cjs) */
-export type Candidate = { name: string; mbid: string; score: number; because: Because[]; via?: string; year?: number; hn?: Pick['hn']; ambiguous?: boolean }
+export type Tier = 'known' | 'mid' | 'deep'
+export type Candidate = {
+  name: string
+  mbid: string
+  score: number
+  because: Because[]
+  via?: string
+  year?: number
+  hn?: Pick['hn']
+  ambiguous?: boolean
+  tier?: Tier
+  popularity?: { users: number; listens: number }
+}
 export type Loved = { name: string; plays: number; full: number; ms: number; last: number }
-export type Candidates = {
-  builtAt: number
-  profile: { rows: number; firstTs: number; artists: number }
+/** one taste group's mix (or Everything, id "all") */
+export type Mix = {
+  id: string
+  name: string
+  subtitle: string | null
+  /** its biggest artists right now, the name is made from these */
+  names: string[]
+  /** its top artists, for the switcher's small print */
+  artists: string[]
+  size: number
+  /** share of my listening now (last year or so) and all-time, 0..1 */
+  now: number
+  all: number
   newArtists: Candidate[]
   rabbitHoles: Candidate[]
   eraPicks: Candidate[]
   lovedArtists: Loved[]
 }
+export type Candidates = {
+  builtAt: number
+  profile: { rows: number; firstTs: number; artists: number }
+  mixes: Mix[]
+}
 
 export type Lane = { want: number; picks: Pick[] }
 
-const asPick = (kind: Kind, c: Candidate): Pick => ({ kind, artist: c.name, mbid: c.mbid, because: c.because, via: c.via, year: c.year, hn: c.hn, ambiguous: c.ambiguous })
+const asPick = (kind: Kind, c: Candidate): Pick => ({ kind, artist: c.name, mbid: c.mbid, because: c.because, via: c.via, year: c.year, hn: c.hn, ambiguous: c.ambiguous, tier: c.tier })
+
+/** one artist under two names in one week ("Bill Evans" and "Bill Evans Trio") is one too many */
+const SUFFIX = / (trio|quartet|quintet|sextet|band|orchestra|ensemble|and friends|and his orchestra|group)$/
+const baseName = (s: string) => norm(s).replace(SUFFIX, '')
+export function dropNearDuplicates<T>(list: T[], name: (x: T) => string): T[] {
+  const seen: string[] = []
+  return list.filter((x) => {
+    const b = baseName(name(x))
+    if (seen.some((s) => s === b || (Math.min(s.length, b.length) >= 4 && (s.startsWith(b + ' ') || b.startsWith(s + ' '))))) return false
+    seen.push(b)
+    return true
+  })
+}
+
+/** how the 20 new artists split across popularity: some near the seeds' level, most in the middle, some way off the path */
+export const TIER_SHARE: Record<Tier, number> = { known: 0.3, mid: 0.4, deep: 0.3 }
 
 /**
  * Who to look for this week, in the order to try them, more than needed since
- * some won't be on Spotify: 20 new artists, 8 deep cuts from artists I love,
- * one rabbit hole and one throwback. `usedNew` / `usedDeep` are artists from
- * the last few weeks (and this week's, on a reroll) so they don't come back.
+ * some won't be on Spotify: 20 new artists, 8 deep cuts from the mix's own
+ * artists I love, one rabbit hole and one throwback. New artists are spread
+ * across popularity tiers and across seeds (two per seed at most up front).
+ * `usedNew` / `usedDeep` are artists from recent weeks (and this week's, on a
+ * reroll, and other mixes this week) so they don't come back.
  */
-export function planWeek(res: Candidates, { id, roll, usedNew, usedDeep }: { id: string; roll: number; usedNew: Set<string>; usedDeep: Set<string> }) {
+export function planWeek(
+  mix: Pick_<Mix, 'newArtists' | 'rabbitHoles' | 'eraPicks' | 'lovedArtists'>,
+  { id, roll, usedNew, usedDeep }: { id: string; roll: number; usedNew: Set<string>; usedDeep: Set<string> },
+) {
   const rand = seeded(`${id}:${roll}`)
   const fresh = (c: Candidate) => !usedNew.has(norm(c.name))
-  // no more than two per seed up front, so Drake's lookalikes don't take the whole week
-  const sampled = weightedSample(res.newArtists.filter(fresh).slice(0, 70), 40, rand, (c) => c.score)
-  const newPool = capBy(sampled, (c) => c.because[0]?.name ?? '', 2)
-  const holes = weightedSample(res.rabbitHoles.filter(fresh), 3, rand, (c) => c.score)
+  const pool = dropNearDuplicates(mix.newArtists.filter(fresh), (c) => c.name).slice(0, 90)
+
+  // each tier sampled on its own (twice what it needs, some won't be on Spotify), then dealt out in turn
+  const want = 20
+  const byTier = (t: Tier) => pool.filter((c) => (c.tier ?? 'mid') === t)
+  const decks = (['known', 'mid', 'deep'] as Tier[]).map((t) => weightedSample(byTier(t), Math.round(want * TIER_SHARE[t] * 2), rand, (c) => c.score))
+  const dealt: Candidate[] = []
+  for (let i = 0; decks.some((d) => d.length); i++) {
+    // deal in the 30/40/30 ratio: known, mid, deep, mid, known, mid, deep...
+    const order = [1, 0, 2, 1, 0, 1, 2, 1, 0, 2]
+    const d = decks[order[i % order.length]]
+    if (d.length) dealt.push(d.shift()!)
+    else {
+      const any = decks.find((x) => x.length)
+      if (any) dealt.push(any.shift()!)
+    }
+  }
+  // no more than two per seed up front, so one artist's lookalikes don't take the whole week
+  const newPool = capBy(dealt, (c) => c.because[0]?.name ?? '', 2)
+  const holes = weightedSample(mix.rabbitHoles.filter(fresh), 3, rand, (c) => c.score)
   // one old year per week, taking turns (the next year along if Spotify has none of that one's)
-  const years = [...new Set(res.eraPicks.map((c) => c.year))]
-  const from = years.length ? (Number(id.slice(-2)) + roll) % years.length : 0
+  const years = [...new Set(mix.eraPicks.map((c) => c.year))]
+  const from = years.length ? (hash(id) + roll) % years.length : 0
   const order = [...years.slice(from), ...years.slice(0, from)]
-  const era = order.flatMap((y) => res.eraPicks.filter((c) => c.year === y && fresh(c)))
+  const era = order.flatMap((y) => mix.eraPicks.filter((c) => c.year === y && fresh(c)))
   const deepPool = weightedSample(
-    res.lovedArtists.filter((a) => !usedDeep.has(norm(a.name))),
+    mix.lovedArtists.filter((a) => !usedDeep.has(norm(a.name))),
     14,
     rand,
     (a) => Math.sqrt(a.plays),
   )
   const lanes: Lane[] = [
-    { want: 20, picks: newPool.map((c) => asPick('new', c)) },
+    { want, picks: newPool.map((c) => asPick('new', c)) },
     { want: 8, picks: deepPool.map((a) => ({ kind: 'deep' as const, artist: a.name, because: [], plays: a.plays })) },
     { want: 1, picks: holes.map((c) => asPick('rabbit', c)) },
     { want: 1, picks: era.map((c) => asPick('era', c)) },
   ]
-  // a weird slot that comes up empty goes to another new artist
-  const extra = res.newArtists.filter((c) => fresh(c) && !sampled.includes(c)).map((c) => asPick('new', c))
+  // a slot that comes up empty goes to another new artist
+  const extra = pool.filter((c) => !dealt.includes(c)).map((c) => asPick('new', c))
   return { lanes, extra, total: lanes.reduce((n, l) => n + l.want, 0) }
+}
+type Pick_<T, K extends keyof T> = { [P in K]: T[P] }
+
+/** a small stable number from a string */
+function hash(s: string) {
+  let h = 0
+  for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) >>> 0
+  return h
+}
+
+/** an error with `stop` set ends the whole build (Spotify's search is cooling off for hours), anything else just skips that pick */
+export class StopBuild extends Error {
+  stop = true
+}
+const stopOrSkip = (e: unknown): null => {
+  if (e instanceof StopBuild || (e as any)?.stop) throw e
+  return null
 }
 
 /**
@@ -259,7 +342,7 @@ export async function fillWeek<T>(
       const { lane, p } = queue[qi++]
       if ((got.get(lane) ?? 0) >= lane.want) continue
       tried++
-      const t = await find(p).catch(() => null)
+      const t = await find(p).catch(stopOrSkip)
       if (t && (got.get(lane) ?? 0) < lane.want) {
         got.set(lane, (got.get(lane) ?? 0) + 1)
         found.push(t)
@@ -271,7 +354,7 @@ export async function fillWeek<T>(
   for (const p of plan.extra) {
     if (found.length >= plan.total) break
     tried++
-    const t = await find(p).catch(() => null)
+    const t = await find(p).catch(stopOrSkip)
     if (t) {
       found.push(t)
       onFound(found.length)

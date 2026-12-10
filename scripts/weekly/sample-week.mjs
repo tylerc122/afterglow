@@ -8,7 +8,7 @@ import { createRequire } from 'node:module'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { bestTrack, fillWeek, interleave, planWeek, searchName, searchPages, weekId, weekStart, why } from '../../src/lib/weeklyPick.ts'
+import { bestTrack, fillWeek, interleave, norm, planWeek, searchName, searchPages, weekId, weekStart, why } from '../../src/lib/weeklyPick.ts'
 import * as N from '../../src/lib/normalize.ts'
 
 const require = createRequire(import.meta.url)
@@ -63,8 +63,9 @@ function pickFrom(items, p) {
   const checks = engine.check(items.map((t) => ({ uri: t.uri, name: t.name, artists: t.artists.map((a) => a.name) })))
   const fresh = p.kind !== 'deep'
   const best = bestTrack(items, p.artist, (i) => checks[i].heard || (fresh && checks[i].knownArtist) || seen.has(items[i].uri), {
-    // a name a few artists share needs Spotify to clearly know the one I mean
-    minOwn: p.ambiguous ? 3 : fresh ? 2 : 1,
+    // a name a few artists share needs Spotify to clearly know the one I mean, and someone new has to
+    // own a good part of their own search (a guest on other people's songs doesn't)
+    minOwn: p.ambiguous ? 3 : fresh ? Math.max(2, Math.ceil(items.length * 0.4)) : 1,
   })
   if (!best) return null
   seen.add(best.uri)
@@ -72,28 +73,30 @@ function pickFrom(items, p) {
   return { ...p, key: `${p.kind}:${track.id}`, track, popularity: best.popularity, why: why(p) }
 }
 
+// which mixes: the ones named on the command line (by id), else the top two and Everything
+const want = process.argv.slice(4)
+const mixes = want.length ? res.mixes.filter((m) => want.includes(m.id)) : [...res.mixes.filter((m) => m.id !== 'all').slice(0, 2), ...res.mixes.filter((m) => m.id === 'all')]
 const id = weekId()
-const plan = planWeek(res, { id, roll: 0, usedNew: new Set(), usedDeep: new Set() })
-const started = Date.now()
-const { found, tried } = await fillWeek(plan, find, (n) => {
-  const frac = n / plan.total
-  const k = Math.round(frac * 20)
-  const el = (Date.now() - started) / 1000
-  process.stderr.write(`\r[${'#'.repeat(k)}${'-'.repeat(20 - k)}] ${n}/${plan.total} found, ${searches} searches, ~${Math.round((el / Math.max(frac, 0.01)) * (1 - frac))}s left   `)
-})
-process.stderr.write('\n')
-const tracks = interleave(found)
-const week = {
-  id,
-  start: weekStart().getTime(),
-  builtAt: Date.now(),
-  roll: 0,
-  tracks,
-  used: tracks.filter((t) => t.kind !== 'deep').map((t) => t.artist.toLowerCase()),
-  about: { rows: res.profile.rows, artists: res.profile.artists, since: res.profile.firstTs },
+const weeks = {}
+const usedThisWeek = new Set()
+for (const mix of mixes) {
+  const plan = planWeek(mix, { id: `${id}:${mix.id}`, roll: 0, usedNew: new Set(usedThisWeek), usedDeep: new Set() })
+  const started = Date.now()
+  misses.length = 0
+  process.stderr.write(`\n${mix.name}\n`)
+  const { found, tried } = await fillWeek(plan, find, (n) => {
+    const frac = n / plan.total
+    const k = Math.round(frac * 20)
+    const el = (Date.now() - started) / 1000
+    process.stderr.write(`\r[${'#'.repeat(k)}${'-'.repeat(20 - k)}] ${n}/${plan.total} found, ${searches} searches, ~${Math.round((el / Math.max(frac, 0.01)) * (1 - frac))}s left   `)
+  })
+  process.stderr.write('\n')
+  const tracks = interleave(found)
+  const used = tracks.filter((t) => t.kind !== 'deep').map((t) => norm(t.artist))
+  for (const u of used) usedThisWeek.add(u)
+  weeks[mix.id] = { id, mix: mix.id, start: weekStart().getTime(), builtAt: Date.now(), roll: 0, tracks, used, about: { rows: res.profile.rows, artists: res.profile.artists, since: res.profile.firstTs } }
+  console.log(`\n## ${mix.name}${mix.subtitle ? ` (${mix.subtitle})` : ''}: ${tracks.length} songs from ${tried} picks tried, ${misses.length} skipped`)
+  for (const t of tracks) console.log(`${t.kind.padEnd(6)} ${t.track.artists[0].name} – ${t.track.name}  [${t.tier ?? ''}]  ${t.why}`)
 }
-fs.writeFileSync(out, JSON.stringify(week, null, 2))
-console.log(`${tracks.length} songs from ${tried} picks tried (${searches} searches), ${misses.length} skipped → ${out}`)
-for (const t of tracks) console.log(`${t.kind.padEnd(6)} ${t.track.artists[0].name} – ${t.track.name}  (pop ${t.popularity})  ${t.why}`)
-console.log('\nskipped:')
-for (const m of misses) console.log(`  ${m.kind} ${m.artist}: ${m.results} results, first by ${m.firstArtists.join(' / ')}`)
+fs.writeFileSync(out, JSON.stringify({ candidates: res, weeks }, null, 2))
+console.log(`\n${searches} searches → ${out}`)
