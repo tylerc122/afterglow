@@ -48,4 +48,8 @@ const bar = ({ step, done, total, text }) => {
 const result = await engine.build({ onProgress: bar })
 process.stderr.write(`\ndone in ${Math.round((Date.now() - started) / 1000)}s\n`)
 fs.writeFileSync(out, JSON.stringify(result, null, 2))
-console.log(`${result.newArtists.length} new artists, ${result.rabbitHoles.length} rabbit holes, ${result.eraPicks.length} era picks → ${out}`)
+console.log(`${result.mixes.length} mixes → ${out}`)
+for (const m of result.mixes)
+  console.log(
+    `  ${m.name}${m.subtitle ? ` (${m.subtitle})` : ''}: ${Math.round(m.now * 100)}% of listening now, ${Math.round(m.all * 100)}% all-time, ${m.size} artists, ${m.newArtists.length} new, ${m.rabbitHoles.length} rabbit holes, ${m.eraPicks.length} throwbacks`,
+  )

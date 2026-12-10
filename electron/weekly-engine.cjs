@@ -17,6 +17,11 @@ const UA = 'Afterglow/0.1 ( tylercollo1@gmail.com )'
 const MONTH = 30 * 86_400_000
 const SIMILAR_ALGO = 'session_based_days_7500_session_300_contribution_5_threshold_10_limit_100_filter_True_skip_30'
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+/** bump when the profile's shape changes, so an old cached one gets rebuilt */
+const PROFILE_VERSION = 2
+/** ignore the bottom of a similar list, it's mostly people who shared one song */
+const MIN_SIM = 0.12
+
 
 function zipKey(dir) {
   try {
@@ -64,6 +69,7 @@ function createEngine({ dir, cacheDir, hnPath, fetch = globalThis.fetch, workerP
   cache.mbid ??= {}
   cache.similar ??= {}
   cache.pop ??= {}
+  cache.genres ??= {}
   let dirty = false
   let saveTimer = null
   const save = (now) => {
@@ -92,15 +98,16 @@ function createEngine({ dir, cacheDir, hnPath, fetch = globalThis.fetch, workerP
   async function loadProfile() {
     const key = zipKey(dir)
     if (!key) throw new Error(`no streaming history in ${dir}`)
-    if (profile?.key === key) return profile
+    const vkey = `${key}|v${PROFILE_VERSION}`
+    if (profile?.key === vkey) return profile
     const cached = readJson(PROFILE, null)
-    if (cached?.key === key) return index(cached)
+    if (cached?.key === vkey) return index(cached)
     const p = await new Promise((resolve, reject) => {
       const w = new Worker(workerPath, { workerData: { dir, mode: 'taste' } })
       w.once('message', (m) => (m.ok ? resolve(m.profile) : reject(new Error(m.error))))
       w.once('error', reject)
     })
-    p.key = key
+    p.key = vkey
     try {
       fs.writeFileSync(PROFILE, JSON.stringify(p))
     } catch {}
@@ -208,6 +215,17 @@ function createEngine({ dir, cacheDir, hnPath, fetch = globalThis.fetch, workerP
     return list
   }
 
+  /** MusicBrainz genres people voted on, for naming a mix; cached for good */
+  async function genresFor(mbid) {
+    if (cache.genres[mbid]) return cache.genres[mbid].list
+    const r = await mb(`https://musicbrainz.org/ws/2/artist/${mbid}?inc=genres&fmt=json`)
+    if (!r) return []
+    const list = (r.genres ?? []).sort((a, b) => b.count - a.count).slice(0, 6).map((g) => g.name)
+    cache.genres[mbid] = { at: Date.now(), list }
+    save()
+    return list
+  }
+
   async function popularityOf(mbids) {
     const todo = [...new Set(mbids)].filter((m) => !(cache.pop[m] && Date.now() - cache.pop[m].at < MONTH))
     for (let i = 0; i < todo.length; i += 100) {
@@ -264,14 +282,24 @@ function createEngine({ dir, cacheDir, hnPath, fetch = globalThis.fetch, workerP
     const p = await loadProfile()
     const known = new Set(p.knownArtists)
     const hn = loadHn(hnPath)
+    const byKey = new Map(p.artists.map((A) => [A.key, A]))
 
-    const base = T.pickSeeds(p)
-    const { seeds, banned, bannedMbids, disliked: saidNo } = T.applyFeedback(base, feedback)
-    const era = T.eraSeeds(p, { skip: new Set(base.map((s) => s.key)) })
+    // everyone who can go looking: my taste right now (the groups are built from
+    // these) plus the all-time and recent loves Everything has always used
+    const nodes0 = T.tasteNodes(p, 120)
+    const everything = T.pickSeeds(p)
+    const maxScore = Math.max(1e-9, ...nodes0.map((A) => A.score))
+    const pool = new Map(everything.map((s) => [s.key, s]))
+    for (const A of nodes0)
+      if (!pool.has(A.key)) pool.set(A.key, { key: A.key, name: A.name, plays: A.plays, topTrack: A.topTrack, weight: (A.score / maxScore) ** 0.4, mult: 1 })
+    const { seeds: all, banned, bannedMbids, disliked: saidNo } = T.applyFeedback([...pool.values()], feedback)
+    const seedOf = new Map(all.filter((s) => !s.loved).map((s) => [s.key, s]))
+    const lovedHere = all.filter((s) => s.loved)
+    const era = T.eraSeeds(p)
     const skipped = T.dislikedArtists(p, 20).map((A) => ({ key: A.key, name: A.name, topTrack: A.topTrack, weight: 1 }))
 
     // ids for everyone that goes looking (the slow part, one a second, but only the first time)
-    const needId = [...seeds, ...era, ...skipped].filter((s) => !s.mbid)
+    const needId = [...all, ...era, ...skipped].filter((s) => !s.mbid)
     const fresh = needId.filter((s) => !cache.mbid[T.norm(s.name)]).length
     await each(
       needId,
@@ -283,49 +311,126 @@ function createEngine({ dir, cacheDir, hnPath, fetch = globalThis.fetch, workerP
 
     // who sounds like them
     const similar = {}
-    const lookers = [...seeds, ...era, ...disliked].filter((s) => s.mbid)
-    await each(
-      lookers,
-      3,
-      async (s) => (similar[s.mbid] = await similarTo(s.mbid)),
-      (d, n) => say('similar', d, n, `Finding who sounds like them (${d} of ${n})`),
-    )
+    const fetchSimilar = (list, text) =>
+      each(
+        list.filter((x) => x.mbid && !similar[x.mbid]),
+        3,
+        async (x) => (similar[x.mbid] = await similarTo(x.mbid)),
+        (d, n) => say('similar', d, n, `${text} (${d} of ${n})`),
+      )
+    await fetchSimilar([...all, ...era, ...disliked], 'Finding who sounds like them')
+
+    // my taste groups, from who sounds like who and who I play together
+    const nodes = nodes0.map((A) => ({ ...A, mbid: seedOf.get(A.key)?.mbid })).filter((n) => n.mbid)
+    const groups = T.tasteGroups({ nodes, similar, colisten: p.colisten })
+    say('genres', 0, groups.length, 'Naming your mixes')
+    for (const g of groups) {
+      // the artists it's named after first, so the subtitle matches the name
+      const named = g.names.map((n) => T.norm(n))
+      const order = [...named, ...g.members.filter((k) => !named.includes(k))]
+      const top = order.slice(0, 4).map((k) => seedOf.get(k)?.mbid).filter(Boolean)
+      const genres = []
+      for (const m of top) genres.push(await genresFor(m))
+      g.subtitle = T.groupSubtitle(genres)
+    }
+
+    const close = (c) => !T.nearKnown(c.name, known)
+    const seedsFor = (keys) => {
+      const names = new Set(keys.map((k) => byKey.get(k)?.name))
+      const own = keys.map((k) => seedOf.get(k)).filter((s) => s?.mbid)
+      // an artist I loved here joins the mix whose seeds found it
+      const loved = lovedHere.filter((s) => s.mbid && (s.via ?? []).some((n) => names.has(n)))
+      return [...own, ...loved]
+    }
+    const mixes = [
+      ...groups.map((g) => ({
+        id: `g:${g.members[0]}`,
+        name: T.groupName(g.names),
+        subtitle: g.subtitle,
+        names: g.names,
+        members: g.members,
+        now: g.now,
+        all: g.all,
+        seeds: seedsFor(g.members).slice(0, 35),
+      })),
+      {
+        id: 'all',
+        name: 'Everything',
+        subtitle: null,
+        names: everything.slice(0, 3).map((s) => s.name),
+        members: everything.map((s) => s.key),
+        now: 1,
+        all: 1,
+        seeds: [...everything.map((s) => seedOf.get(s.key)).filter((s) => s?.mbid), ...lovedHere.filter((s) => s.mbid)],
+      },
+    ]
+    // the group's whole membership counts when checking a candidate fits, not just its seeds
+    const memberMbids = (m) => new Set(m.members.map((k) => seedOf.get(k)?.mbid).filter(Boolean))
 
     // rank without the popularity band first, then only ask about the ones that could make it
-    const pre = T.scoreCandidates({ seeds, disliked, similar, known, banned, bannedMbids, hn, limit: 800 })
-    const preEra = T.scoreCandidates({ seeds: era, disliked, similar, known, banned, bannedMbids, hn, limit: 80 })
+    const pre = new Map()
+    for (const m of mixes) pre.set(m.id, T.scoreCandidates({ seeds: m.seeds, disliked, similar, known, banned, bannedMbids, hn, limit: 300, minSim: MIN_SIM }))
+    const preEra = T.scoreCandidates({ seeds: era, disliked, similar, known, banned, bannedMbids, hn, limit: 80, minSim: MIN_SIM })
     say('popularity', 0, 1, 'Checking how many people listen to each')
-    const popularity = await popularityOf([...pre, ...preEra].map((c) => c.mbid))
-    const close = (c) => !T.nearKnown(c.name, known)
-    const newArtists = T.scoreCandidates({ seeds, disliked, similar, known, banned, bannedMbids, hn, popularity, band, limit: 130 }).filter(close).slice(0, 120)
+    const popularity = await popularityOf([...[...pre.values()].flat(), ...preEra].map((c) => c.mbid))
 
-    // two steps out, from the best few new ones
-    const hop1 = newArtists.slice(0, 8)
-    await each(
-      hop1,
-      3,
-      async (c) => (similar[c.mbid] = await similarTo(c.mbid)),
-      (d, n) => say('rabbit', d, n, 'Going down a rabbit hole or two'),
-    )
-    const direct = new Set([...pre.map((c) => c.mbid), ...seeds.map((s) => s.mbid)])
-    const holesPre = T.rabbitHoles({ picks: hop1, similar, known, banned, direct, limit: 40 })
-    const holePop = await popularityOf(holesPre.map((c) => c.mbid))
-    const holes = T.rabbitHoles({ picks: hop1, similar, known, banned, direct, popularity: holePop, band, limit: 10 }).filter(close).slice(0, 6)
+    // the best of each mix, similar for real (two of my artists, or near the top
+    // of one's list), so a guest on one song (Adam Levine on a Kanye track) is out
+    for (const m of mixes) {
+      const list = T.scoreCandidates({ seeds: m.seeds, disliked, similar, known, banned, bannedMbids, hn, popularity, band, limit: 200, minSim: MIN_SIM })
+        .filter(close)
+        .filter((c) => T.reallySimilar(c))
+      m.newArtists = list.slice(0, 120).map((c) => ({ ...c, tier: T.tierOf(c.popularity?.users) }))
+    }
 
-    // "your 2019 self": new artists that sound like who I was into back then, a
-    // few for each old love so the page can take a different year each week
-    const taken = new Set(newArtists.slice(0, 40).map((c) => c.mbid))
-    const eraPicks = era.flatMap((s) =>
-      T.scoreCandidates({ seeds: [s], disliked, similar, known, banned, bannedMbids, hn, popularity, band, limit: 10 })
-        .filter((c) => !taken.has(c.mbid) && close(c))
-        .slice(0, 3)
-        .map((c) => ({ ...c, year: s.year })),
-    )
+    // two steps out, from each mix's best few new ones
+    const holePre = new Map()
+    for (const m of mixes) {
+      const hop1 = m.newArtists.slice(0, 8)
+      await fetchSimilar(hop1, 'Going down a rabbit hole or two')
+      const direct = new Set([...pre.get(m.id).map((c) => c.mbid), ...m.seeds.map((s) => s.mbid)])
+      holePre.set(m.id, { hop1, direct, list: T.rabbitHoles({ picks: hop1, similar, known, banned, direct, limit: 30 }) })
+    }
+    const holePop = await popularityOf([...holePre.values()].flatMap((h) => h.list.map((c) => c.mbid)))
+    for (const m of mixes) {
+      const { hop1, direct } = holePre.get(m.id)
+      m.rabbitHoles = T.rabbitHoles({ picks: hop1, similar, known, banned, direct, popularity: holePop, band, limit: 10 }).filter(close).slice(0, 6)
+    }
 
-    const loved = p.artists
-      .filter((A) => A.full >= 8 && !banned.has(A.key))
-      .slice(0, 50)
-      .map((A) => ({ name: A.name, plays: A.plays, full: A.full, ms: A.ms, skipRate: Math.round(A.skipRate * 100) / 100, last: A.last }))
+    // throwbacks: old loves that were real sustained taste, each in the mix it sounds most like
+    const eraHome = new Map()
+    for (const s of era) {
+      let best = null
+      let bv = 0.5
+      for (const m of mixes.filter((x) => x.id !== 'all')) {
+        const mine = memberMbids(m)
+        const v = T.ownFit(similar[s.mbid], mine) / Math.sqrt(mine.size || 1)
+        if (v > bv) {
+          bv = v
+          best = m.id
+        }
+      }
+      eraHome.set(s.key, best)
+    }
+    for (const m of mixes) {
+      const taken = new Set(m.newArtists.slice(0, 40).map((c) => c.mbid))
+      const mine = era.filter((s) => m.id === 'all' || eraHome.get(s.key) === m.id)
+      m.eraPicks = mine.flatMap((s) =>
+        T.scoreCandidates({ seeds: [s], disliked, similar, known, banned, bannedMbids, hn, popularity, band, limit: 10, minSim: MIN_SIM })
+          .filter((c) => !taken.has(c.mbid) && close(c))
+          .slice(0, 3)
+          .map((c) => ({ ...c, year: s.year })),
+      )
+    }
+
+    // deep cuts come from the mix's own artists
+    const lovedOf = (keys, n) =>
+      keys
+        .map((k) => byKey.get(k))
+        .filter((A) => A && A.full >= 8 && !banned.has(A.key))
+        .slice(0, n)
+        .map((A) => ({ name: A.name, plays: A.plays, full: A.full, ms: A.ms, skipRate: Math.round(A.skipRate * 100) / 100, last: A.last }))
+    for (const m of mixes) m.lovedArtists = lovedOf(m.id === 'all' ? p.artists.map((A) => A.key) : m.members, m.id === 'all' ? 50 : 30)
 
     say('done', 1, 1, 'Ready')
     return {
@@ -336,15 +441,16 @@ function createEngine({ dir, cacheDir, hnPath, fetch = globalThis.fetch, workerP
         lastTs: p.lastTs,
         artists: p.knownArtists.length,
         tracks: p.knownUris.length,
-        seeds: seeds.map((s) => ({ name: s.name, plays: s.plays, found: !!s.mbid, ...(s.loved ? { loved: true } : {}) })),
-        era: era.map((s) => ({ name: s.name, year: s.year, found: !!s.mbid })),
+        era: era.map((s) => ({ name: s.name, year: s.year, found: !!s.mbid, mix: eraHome.get(s.key) })),
         disliked: disliked.map((s) => s.name),
         band,
       },
-      newArtists,
-      rabbitHoles: holes,
-      eraPicks,
-      lovedArtists: loved,
+      mixes: mixes.map(({ seeds, members, ...m }) => ({
+        ...m,
+        artists: members.slice(0, 10).map((k) => byKey.get(k)?.name ?? k),
+        size: members.length,
+        seeds: seeds.map((s) => ({ name: s.name, plays: s.plays, ...(s.loved ? { loved: true } : {}) })),
+      })),
     }
   }
 
