@@ -30,8 +30,8 @@ const rows = [
   // heard once for two seconds, still counts as known
   row('Once Skipped', 'Blip', { ms: 2_000, end: 'fwdbtn', skipped: true }),
   // loved back in 2019, gone since
-  ...times(30, (i) => row('Old Flame', `Era ${i % 5}`, { ts: '2019-05-01T12:00:00Z' })),
-  ...times(12, (i) => row('Old Flame', `Era ${i % 5}`, { ts: '2018-05-01T12:00:00Z' })),
+  // four songs a month for a year and a half, 2018 into 2019, then nothing
+  ...times(72, (i) => row('Old Flame', `Era ${i % 5}`, { ts: new Date(Date.UTC(2018, Math.floor(i / 4), 10)).toISOString() })),
   // one big week in 2018 and never again is a binge, not an era
   ...times(40, (i) => row('One Binge', `Once ${i % 3}`, { ts: '2018-03-01T12:00:00Z' })),
 ]
@@ -65,7 +65,7 @@ test('profile: a 2019 love I drifted from is an era seed', () => {
   const era = T.eraSeeds(p, { now: NOW })
   assert.deepEqual(
     era.map((s) => [s.name, s.year]),
-    [['Old Flame', 2019]],
+    [['Old Flame', 2018]],
   )
 })
 
@@ -200,4 +200,81 @@ test('feedback: not for me on a deep cut leaves the loved artist alone', () => {
   const r = T.applyFeedback(seeds, [{ type: 'no', kind: 'deep', artist: 'Bill Evans', seeds: [] }])
   assert.ok(!r.banned.has('bill evans'))
   assert.equal(r.disliked.length, 0)
+})
+
+// ---- taste groups ----
+
+const node = (key, mbid, o = {}) => ({ key, name: key, mbid, cur: 10, all: 10, score: 1, full: 100, activeMonths: 20, completion: 0.6, ...o })
+const sim = (list) => list.map(([artist_mbid, score]) => ({ artist_mbid, name: artist_mbid, score }))
+
+test('groups: artists that list each other end up together, a meme phase gets no mix', () => {
+  const nodes = [
+    node('a1', 'A1'), node('a2', 'A2'), node('a3', 'A3'), node('a4', 'A4'),
+    node('b1', 'B1'), node('b2', 'B2'), node('b3', 'B3'), node('b4', 'B4'),
+    // three artists from one summer: alike, but never sustained
+    node('m1', 'M1', { activeMonths: 3 }), node('m2', 'M2', { activeMonths: 3 }), node('m3', 'M3', { activeMonths: 2 }),
+  ]
+  const ring = (ids) => Object.fromEntries(ids.map((id) => [id, sim(ids.filter((x) => x !== id).map((x) => [x, 100]))]))
+  const similar = { ...ring(['A1', 'A2', 'A3', 'A4']), ...ring(['B1', 'B2', 'B3', 'B4']), ...ring(['M1', 'M2', 'M3']) }
+  const groups = T.tasteGroups({ nodes, similar, colisten: [] })
+  assert.equal(groups.length, 2)
+  const sets = groups.map((g) => [...g.members].sort().join(','))
+  assert.ok(sets.includes('a1,a2,a3,a4'))
+  assert.ok(sets.includes('b1,b2,b3,b4'))
+  assert.equal(groups[0].names.length, 3)
+})
+
+test('groups: the one I play most now comes first', () => {
+  const nodes = [
+    ...['a1', 'a2', 'a3'].map((k) => node(k, k.toUpperCase(), { cur: 1, all: 50 })),
+    ...['b1', 'b2', 'b3'].map((k) => node(k, k.toUpperCase(), { cur: 30, all: 5 })),
+  ]
+  const ring = (ids) => Object.fromEntries(ids.map((id) => [id, sim(ids.filter((x) => x !== id).map((x) => [x, 100]))]))
+  const groups = T.tasteGroups({ nodes, similar: { ...ring(['A1', 'A2', 'A3']), ...ring(['B1', 'B2', 'B3']) }, colisten: [] })
+  assert.deepEqual(
+    groups.map((g) => g.members[0][0]),
+    ['b', 'a'],
+  )
+  assert.ok(groups[0].now > groups[1].now)
+})
+
+test('groups are named after their biggest artists, with a plain subtitle only when it is obvious', () => {
+  assert.equal(T.groupName(['Clairo', 'beabadoobee', 'Laufey']), 'Clairo, beabadoobee & Laufey')
+  assert.equal(T.groupName(['Ryo Fukui', 'Lamp']), 'Ryo Fukui & Lamp')
+  assert.equal(T.groupSubtitle([['hip hop', 'trap'], ['east coast hip hop'], ['jazz rap'], []]), 'rap')
+  assert.equal(T.groupSubtitle([['bedroom pop', 'indie pop'], ['bedroom pop'], ['jazz pop']]), 'bedroom pop')
+  assert.equal(T.groupSubtitle([['jazz'], ['indie pop'], ['math rock']]), null)
+  assert.equal(T.groupSubtitle([['jazz']]), null)
+})
+
+test('real similarity: two seeds, or high on one list, not the long tail of one', () => {
+  assert.ok(T.reallySimilar({ seeds: 2, bestSim: 0.1 }))
+  assert.ok(T.reallySimilar({ seeds: 1, bestSim: 0.7 }))
+  assert.ok(!T.reallySimilar({ seeds: 1, bestSim: 0.2 }))
+})
+
+test('sustained taste needs a long stretch of finished plays', () => {
+  assert.ok(T.sustained({ full: 200, activeMonths: 30, completion: 0.45 }))
+  assert.ok(!T.sustained({ full: 220, activeMonths: 11, completion: 0.5 })) // a meme summer
+  assert.ok(!T.sustained({ full: 123, activeMonths: 2, completion: 0.8 })) // kids' show in the background
+})
+
+test('co-listening: a focused session says more than a 40-artist shuffle', () => {
+  const at = (min) => new Date(Date.UTC(2026, 0, 1, 12, min)).toISOString()
+  const r = (artist, min) => ({ ts: at(min), ms_played: 200_000, master_metadata_album_artist_name: artist })
+  const rows = [
+    // a sitting of just X and Y
+    r('X', 0), r('Y', 4), r('X', 8),
+    // hours later, one huge shuffle that happens to have X and Z in it
+    ...['X', 'Z', ...Array.from({ length: 38 }, (_, i) => `Other ${i}`)].map((a, i) => r(a, 300 + i * 3)),
+  ]
+  const keys = ['x', 'y', 'z', ...Array.from({ length: 38 }, (_, i) => `other ${i}`)]
+  const co = new Map(T.coListening(rows, keys).map(([a, b, v]) => [[a, b].sort().join('|'), v]))
+  assert.ok((co.get('x|y') ?? 0) > (co.get('x|z') ?? 0))
+})
+
+test('popularity tiers', () => {
+  assert.equal(T.tierOf(30_000), 'known')
+  assert.equal(T.tierOf(4_000), 'mid')
+  assert.equal(T.tierOf(300), 'deep')
 })
