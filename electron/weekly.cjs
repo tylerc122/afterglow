@@ -35,6 +35,18 @@ function registerWeekly({ historyDir }) {
       return { error: String(err?.message || err) }
     }
   })
+  // one-time import: a week built outside the app (scripts/weekly/sample-week.mjs) dropped in
+  // the data folder as week-seed.json, used once and renamed so it never comes back
+  ipcMain.handle('weekly:seed', () => {
+    const f = path.join(app.getPath('userData'), 'week-seed.json')
+    try {
+      const w = JSON.parse(fs.readFileSync(f, 'utf8'))
+      fs.renameSync(f, f + '.imported')
+      return w && Array.isArray(w.tracks) && w.tracks.length ? w : null
+    } catch {
+      return null
+    }
+  })
   ipcMain.handle('weekly:check', (_e, tracks) => (Array.isArray(tracks) ? get().check(tracks) : []))
 }
 

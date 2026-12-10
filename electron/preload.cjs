@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('afterglow', {
   onHistoryChanged: (fn) => void ipcRenderer.on('history:changed', () => fn()),
   // "Your week": new artists from my history and the open music graph, with progress while it builds
   weeklyCandidates: (opts) => ipcRenderer.invoke('weekly:candidates', opts),
+  weeklySeed: () => ipcRenderer.invoke('weekly:seed'),
   weeklyCheck: (tracks) => ipcRenderer.invoke('weekly:check', tracks),
   onWeeklyProgress: (fn) => void ipcRenderer.on('weekly:progress', (_e, p) => fn(p)),
   // what this app is playing, for tylercollo.com (main adds the secret and posts it)

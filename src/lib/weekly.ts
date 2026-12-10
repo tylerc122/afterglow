@@ -58,6 +58,7 @@ export type Progress = { step: string; done: number; total: number; text: string
 
 type Bridge = {
   weeklyCandidates?: (opts: { feedback: Feedback[] }) => Promise<Candidates | { error: string }>
+  weeklySeed?: () => Promise<Omit<Week, 'mix'> | null>
   weeklyCheck?: (tracks: { uri: string; name: string; artists: string[] }[]) => Promise<{ heard: boolean; knownArtist: boolean }[]>
   onWeeklyProgress?: (fn: (p: Progress) => void) => void
 }
@@ -162,6 +163,11 @@ export function ensureWeek() {
       metaGet<SavedDefault | null>(K.defaultMix, null),
     ])
     if (saved?.data?.mixes?.length) candidates = saved.data
+    const seeded = await bridge?.weeklySeed?.().catch(() => null)
+    if (seeded && !weeks.all) {
+      weeks.all = { ...seeded, mix: 'all', id: weekId() }
+      metaPut(K.weeks, weeks)
+    }
     const mixes = candidates?.mixes.map(info) ?? []
     const id = resolveDefault(mixes, def) ?? Object.keys(weeks)[0] ?? null
     set({ weeks, mixes, defaultMix: id, current: get().current ?? id, week: weeks[get().current ?? id ?? ''] ?? null })
