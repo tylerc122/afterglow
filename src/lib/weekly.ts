@@ -340,7 +340,9 @@ async function search(artist: string, offset = 0): Promise<Raw[]> {
   const r = await api<any>('/search', { query: { q, type: 'track', limit: 10, offset: offset || undefined } }).catch((e) => {
     if (e instanceof ApiError && e.status === 429) {
       const min = Number(e.message.match(/(\d+) min/)?.[1] ?? 0)
-      const when = min > 90 ? `about ${Math.round(min / 60)} hours` : min ? `${min} minutes` : 'a bit'
+      // the browser often can't read Retry-After, then api() only knows its own short backoff, so a
+      // tiny number here means "spotify didn't say", not "one minute"
+      const when = min > 90 ? `about ${Math.round(min / 60)} hours` : min > 5 ? `${min} minutes` : 'a few hours (Spotify didn’t say exactly)'
       throw new StopBuild(`Spotify’s search is taking a break from Afterglow (too many searches), try again in ${when}.`)
     }
     throw e
