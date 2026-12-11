@@ -4159,3 +4159,41 @@ html.idle .pf-avatar::before {
 .wk-list-sec {
   animation: view-in var(--base) ease-out;
 }
+
+/* ============ play counts (artist + album pages) ============ */
+
+.tl-plays.tl-album,
+.tl-plays.tl-compact {
+  --cols: 46px minmax(0, 1fr) 132px 120px;
+}
+.c-plays {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.th.c-plays {
+  justify-content: flex-end;
+}
+@media (max-width: 860px) {
+  .tl-plays.tl-album,
+  .tl-plays.tl-compact {
+    --cols: 40px minmax(0, 1fr) 104px 100px;
+  }
+}
+.pop-loading {
+  display: grid;
+  gap: 8px;
+}
+.sk.sk-row {
+  height: 48px;
+  border-radius: var(--r);
+}
+.wk-row .d-sub a {
+  color: inherit;
+}
+.wk-row .d-sub a:hover {
+  color: var(--text);
+  text-decoration: underline;
+}

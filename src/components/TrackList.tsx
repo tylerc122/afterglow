@@ -9,6 +9,7 @@ import { removeManyFromPlaylist, setLiked } from '../lib/actions'
 import { ago, time } from '../lib/format'
 import { useLibrary } from '../lib/library'
 import { usePlayer } from '../lib/player'
+import { fmtPlays } from '../lib/plays'
 import { link } from '../lib/router'
 import type { Track } from '../lib/types'
 import { openMenu, useUI } from '../lib/ui'
@@ -30,11 +31,13 @@ type Props = {
   /** for edit actions in the context menu */
   playlistId?: string
   scroller: HTMLElement | null
+  /** Spotify play counts by track id; when given, the list grows a Plays column */
+  plays?: Record<string, number>
 }
 
 const ROW = 56
 
-export function TrackList({ tracks, added, variant = 'playlist', filter = '', sort, onSort, onPlay, playlistId, scroller }: Props) {
+export function TrackList({ tracks, added, variant = 'playlist', filter = '', sort, onSort, onPlay, playlistId, scroller, plays }: Props) {
   const currentId = usePlayer((s) => s.track?.id)
   const currentUri = usePlayer((s) => s.track?.uri)
   const paused = usePlayer((s) => s.paused)
@@ -170,7 +173,7 @@ export function TrackList({ tracks, added, variant = 'playlist', filter = '', so
   )
 
   return (
-    <div className={`tl tl-${variant}`} ref={listRef}>
+    <div className={`tl tl-${variant} ${plays ? 'tl-plays' : ''}`} ref={listRef}>
       <div className="tl-sentinel" ref={sentinel} />
       {variant !== 'compact' && (
         <div className={`tl-head ${stuck ? 'stuck' : ''}`}>
@@ -178,6 +181,7 @@ export function TrackList({ tracks, added, variant = 'playlist', filter = '', so
           {head('title', 'Title', 'c-title')}
           {variant === 'playlist' && head('album', 'Album', 'c-album')}
           {variant === 'playlist' && added && head('added', 'Added', 'c-added')}
+          {plays && variant !== 'playlist' && <div className="th c-plays">Plays</div>}
           {head('duration', <Icon name="clock" size={15} />, 'c-dur')}
         </div>
       )}
@@ -192,6 +196,7 @@ export function TrackList({ tracks, added, variant = 'playlist', filter = '', so
               t={t}
               n={variant === 'album' ? t.trackNumber ?? i + 1 : vi.index + 1}
               added={added?.[i]}
+              plays={plays && variant !== 'playlist' ? (plays[t.id] ?? null) : undefined}
               variant={variant}
               current={isCur}
               paused={paused}
@@ -225,6 +230,8 @@ type RowProps = {
   t: Track
   n: number
   added?: string
+  /** undefined: no column, null: column but no count (yet) */
+  plays?: number | null
   variant: 'playlist' | 'album' | 'compact'
   current: boolean
   paused: boolean
@@ -235,7 +242,7 @@ type RowProps = {
   onMenu: (e: React.MouseEvent) => void
 }
 
-const Row = memo(function Row({ y, t, n, added, variant, current, paused, selected, liked, onSelect, onPlay, onMenu }: RowProps) {
+const Row = memo(function Row({ y, t, n, added, plays, variant, current, paused, selected, liked, onSelect, onPlay, onMenu }: RowProps) {
   return (
     <div
       className={`row ${current ? 'current' : ''} ${current && paused ? 'paused' : ''} ${selected ? 'selected' : ''}`}
@@ -284,6 +291,7 @@ const Row = memo(function Row({ y, t, n, added, variant, current, paused, select
         </div>
       )}
       {variant === 'playlist' && added !== undefined && <div className="c-added">{ago(added)}</div>}
+      {plays !== undefined && <div className="c-plays">{plays === null ? '' : fmtPlays(plays)}</div>}
       <div className="c-dur">
         <button
           className={`row-heart ${liked ? 'on' : ''}`}

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { loadAlbum } from '../lib/actions'
 import { longDuration, year } from '../lib/format'
 import { isOwned, tracksFor, useLibrary } from '../lib/library'
+import { hasPlays, loadAlbumPlays, usePlays } from '../lib/plays'
 import { ctxOf, playContext, playShuffled, playUris, toggle, toggleShuffle, usePlayer } from '../lib/player'
 import { link } from '../lib/router'
 import type { Track } from '../lib/types'
@@ -71,9 +72,13 @@ export function AlbumView({ id }: { id: string }) {
   const album = useLibrary((s) => s.albums[id])
   const tracksMap = useLibrary((s) => s.tracks)
   const [err, setErr] = useState(false)
+  const plays = usePlays((s) => s.plays)
   useEffect(() => {
     if (!album) loadAlbum(id).catch(() => setErr(true))
   }, [id, album])
+  useEffect(() => {
+    loadAlbumPlays(id)
+  }, [id])
   const tracks = useMemo(
     () => (album ? (album.trackIds.map((t) => tracksMap.get(t)).filter(Boolean) as Track[]) : []),
     [album, tracksMap],
@@ -86,6 +91,7 @@ export function AlbumView({ id }: { id: string }) {
       contextUri={album.uri}
       tracks={tracks}
       variant="album"
+      plays={hasPlays ? plays : undefined}
       hero={
         <Hero kicker={album.type === 'single' ? 'Single' : album.type === 'compilation' ? 'Compilation' : 'Album'} title={album.name} images={album.images}>
           <div className="hero-stats">
@@ -117,6 +123,7 @@ function Body({
   playlistId,
   variant = 'playlist',
   unavailable,
+  plays,
 }: {
   hero: React.ReactNode
   tracks: Track[]
@@ -125,6 +132,7 @@ function Body({
   playlistId?: string
   variant?: 'playlist' | 'album'
   unavailable?: boolean
+  plays?: Record<string, number>
 }) {
   const scroller = useScroller()
   const playingHere = usePlayer((s) => !!contextUri && ctxOf(s) === contextUri)
@@ -191,6 +199,7 @@ function Body({
           onPlay={onPlay}
           playlistId={playlistId}
           scroller={scroller}
+          plays={plays}
         />
       )}
     </div>
