@@ -4,7 +4,7 @@ A lighter, prettier Spotify client for the Mac.
 
 <img src="docs/readme/your-week.png" alt="Afterglow's Your week page, a mix of new songs with the reason each one's there, the whole window lit in the colors of the album that's playing" width="100%">
 
-I built it because the real app takes a second to load everything and I wanted it to look nicer. Whatever's playing lights the whole window in the colors of its cover, and it fades over when the song changes. It uses about half the CPU and a third of the memory Spotify does.
+I built it because the real app takes a second to load everything and I wanted it to look nicer. Whatever's playing lights the whole window in the colors of its cover, and it fades over when the song changes. It uses about half the CPU and memory Spotify does.
 
 Unofficial, not affiliated with Spotify. You need Premium and your own Spotify developer app to run it.
 
@@ -30,9 +30,9 @@ Both apps playing music in the background, sampled with `top` every 5 seconds fo
 | CPU, average  | 3.5%      | 7.0%     |
 | CPU, peak     | 5.0%      | 35.6%    |
 | Energy impact | 3.5       | 7.1      |
-| RAM           | 371 MB    | 1,031 MB |
+| RAM           | 584 MB    | 1,031 MB |
 
-The first version sat at ~80% CPU and grew to 3 GB over an afternoon, so getting here meant throttling the glow to ~15fps (and stopping it in the background), making the progress bar a compositor animation that only changes a few times a second, and animating `transform` instead of `height` on the equalizer bars, which was leaking about 40 MB a minute.
+The first version sat at ~80% CPU and grew to 3 GB over an afternoon, so getting here meant throttling the glow to ~15fps (and stopping it in the background), making the progress bar a compositor animation that only changes a few times a second, and animating `transform` instead of `height` on the equalizer bars, which was leaking about 40 MB a minute. Then memory, where the progress bar kept the GPU awake and holding ~200 MB even with the window buried, so now it sits still and gets nudged every few seconds when the window isn't focused.
 
 ## Running it
 
