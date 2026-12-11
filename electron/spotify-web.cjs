@@ -5,8 +5,15 @@
 // pathfinder ourselves with them for the next ~50 minutes. The query hashes
 // come out of the web player's script, so when Spotify ships a new one we just
 // read them again.
+//
+// The hidden window is kept as light as it gets: no images, fonts, ads,
+// trackers or DRM, everything it asks for after the one request we wanted is
+// cancelled, and its service worker is wiped so nothing keeps running once it's
+// closed. The headers and hashes are saved to disk, so a relaunch within their
+// lifetime doesn't open it again.
 
 const { BrowserWindow, session: electronSession } = require('electron')
+const fs = require('node:fs')
 
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36'
 const PATHFINDER = 'https://api-partner.spotify.com/pathfinder/v2/query'
@@ -14,24 +21,60 @@ const TOKEN_LIFE = 50 * 60_000
 const HASH_LIFE = 12 * 3_600_000
 const CACHE_LIFE = 6 * 3_600_000
 
+// what the hidden web player doesn't need to get as far as its first pathfinder request
+// (it does need its stylesheets, it waits on them before starting up)
+const SKIP_TYPES = new Set(['image', 'media', 'font', 'object', 'ping', 'cspReport', 'subFrame', 'webSocket'])
+const SKIP_HOSTS = /(^|\.)(cookielaw\.org|sentry\.io|google\.com|googletagmanager\.com|doubleclick\.net|scorecardresearch\.com)$/
+const SKIP_PATHS = /\/(gabo-receiver-service|widevine-license|library-import|melody)\//
+function skip(d) {
+  if (SKIP_TYPES.has(d.resourceType)) return true
+  // prefetch hints for the rest of the player's routes
+  if (d.resourceType === 'other' && /\.(css|js)(\?|$)/.test(d.url)) return true
+  try {
+    const u = new URL(d.url)
+    return SKIP_HOSTS.test(u.hostname) || SKIP_PATHS.test(u.pathname)
+  } catch {
+    return false
+  }
+}
+
 // Its own throwaway session, signed out: a signed-in web player would show up as
 // one of my Spotify Connect devices, and pathfinder doesn't care who's asking.
-function createSpotifyWeb({ session = electronSession.fromPartition('afterglow-web-player') } = {}) {
-  let auth = null // { headers, at }
+function createSpotifyWeb({ session = electronSession.fromPartition('afterglow-web-player'), store = null } = {}) {
+  // what's on disk from the last run, if it's still good
+  const saved = (() => {
+    try {
+      return store ? JSON.parse(fs.readFileSync(store, 'utf8')) : {}
+    } catch {
+      return {}
+    }
+  })()
+  let auth = saved.auth && Date.now() - saved.auth.at < TOKEN_LIFE ? saved.auth : null // { headers, at }
   let authing = null
-  let hashes = null // { ops: { name: hash }, at }
+  let hashes = saved.hashes && Date.now() - saved.hashes.at < HASH_LIFE ? saved.hashes : null // { ops: { name: hash }, at }
   let hashing = null
   const cache = new Map()
+  const persist = () => {
+    if (!store) return
+    try {
+      fs.writeFileSync(store, JSON.stringify({ auth, hashes }), { mode: 0o600 })
+    } catch {}
+  }
+
+  // only ever the hidden window's session, never the app's own
+  let open = false
+  session.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !open || skip(d) }))
 
   /** open the web player hidden, wait for its first pathfinder request, keep its headers */
   function getAuth(force = false) {
     if (!force && auth && Date.now() - auth.at < TOKEN_LIFE) return Promise.resolve(auth.headers)
     authing ??= new Promise((resolve, reject) => {
+      open = true
       const win = new BrowserWindow({
         show: false,
-        width: 1200,
-        height: 800,
-        webPreferences: { session, sandbox: true, contextIsolation: true, backgroundThrottling: false },
+        width: 800,
+        height: 600,
+        webPreferences: { session, sandbox: true, contextIsolation: true, backgroundThrottling: false, webgl: false, spellcheck: false },
       })
       win.webContents.setAudioMuted(true)
       win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
@@ -41,10 +84,14 @@ function createSpotifyWeb({ session = electronSession.fromPartition('afterglow-w
         if (done) return
         done = true
         clearTimeout(timer)
+        open = false
         session.webRequest.onBeforeSendHeaders(null)
         if (!win.isDestroyed()) win.destroy()
+        // its service worker would otherwise keep downloading the whole player in the background
+        session.clearStorageData({ storages: ['serviceworkers', 'cachestorage'] }).catch(() => {})
         if (err) return reject(err)
         auth = { headers, at: Date.now() }
+        persist()
         resolve(headers)
       }
       const timer = setTimeout(() => finish(new Error('the Spotify web player never sent a request')), 30_000)
@@ -80,6 +127,7 @@ function createSpotifyWeb({ session = electronSession.fromPartition('afterglow-w
       }
       if (!ops.queryArtistOverview || !ops.getAlbum) throw new Error('couldn’t find the web player’s queries')
       hashes = { ops, at: Date.now() }
+      persist()
       return ops
     })().finally(() => (hashing = null))
     return hashing
@@ -164,8 +212,8 @@ function createSpotifyWeb({ session = electronSession.fromPartition('afterglow-w
   return { artist, album, query }
 }
 
-function registerSpotifyWeb({ ipcMain }) {
-  const web = createSpotifyWeb()
+function registerSpotifyWeb({ ipcMain, app }) {
+  const web = createSpotifyWeb({ store: app ? require('node:path').join(app.getPath('userData'), 'web-player.json') : null })
   const safe = (fn) => async (_e, id) => {
     if (typeof id !== 'string' || !/^[A-Za-z0-9]{10,40}$/.test(id)) return { error: 'bad id' }
     try {

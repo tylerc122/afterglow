@@ -116,7 +116,7 @@ app.whenReady().then(async () => {
   registerHistory()
   registerWeekly({ historyDir })
   listening = registerListening({ app, ipcMain })
-  registerSpotifyWeb({ ipcMain })
+  registerSpotifyWeb({ ipcMain, app })
   if (!DEV) await serve()
   const win = createWindow()
   // Widevine is cached after the first launch and ready almost instantly. On the
