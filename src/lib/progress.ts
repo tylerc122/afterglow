@@ -6,8 +6,17 @@
 // The animations step once per screen pixel instead of every frame. A playhead only
 // crawls a few pixels a second, and every frame the pill changes the GPU redoes its
 // backdrop blur, so a 120fps glide cost ~25% GPU to draw sub-pixel moves nobody sees.
+//
+// When the window isn't focused there are no animations at all, the parts sit still and
+// the caller nudges them along every IDLE_TICK with sync(). A running animation keeps
+// the compositor waking up every frame even between steps, and that alone held ~200 MB
+// of GPU memory the whole time music played in the background.
 
+import { isActive } from './focus'
 import { positionNow, usePlayer } from './player'
+
+/** how often the progress bars and times move while the window isn't focused */
+export const IDLE_TICK = 4000
 
 export type Part = {
   el: Element | null | undefined
@@ -31,7 +40,7 @@ export function progressAnimator(parts: () => Part[], drag: () => number | null 
     const dragged = drag()
     const pos = dragged ?? positionNow()
     const p = d ? Math.min(pos / d, 1) : 0
-    const running = !!d && !s.paused && dragged === null && p < 1
+    const running = !!d && !s.paused && dragged === null && p < 1 && isActive()
     for (const part of parts()) {
       if (!part.el) continue
       const steps = Math.max(1, Math.ceil(part.span * (1 - p) * devicePixelRatio))

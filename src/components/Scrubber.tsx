@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { isActive, onActivity } from '../lib/focus'
 import { time } from '../lib/format'
 import { positionNow, seek, usePlayer } from '../lib/player'
-import { progressAnimator } from '../lib/progress'
+import { IDLE_TICK, progressAnimator } from '../lib/progress'
 
 export function Scrubber({ large }: { large?: boolean }) {
   const duration = usePlayer((s) => s.track?.durationMs ?? 0)
@@ -38,8 +38,10 @@ export function Scrubber({ large }: { large?: boolean }) {
     }
     let timer = 0
     const loop = () => {
+      const active = isActive()
+      if (!active && !usePlayer.getState().paused) a.sync()
       paint.current()
-      timer = window.setTimeout(loop, isActive() ? 250 : 1000)
+      timer = window.setTimeout(loop, active ? 250 : IDLE_TICK)
     }
     a.sync()
     loop()

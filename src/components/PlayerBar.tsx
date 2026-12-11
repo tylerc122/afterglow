@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { setLiked } from '../lib/actions'
 import { time } from '../lib/format'
 import { isActive, onActivity } from '../lib/focus'
-import { progressAnimator } from '../lib/progress'
+import { IDLE_TICK, progressAnimator } from '../lib/progress'
 import { useLibrary } from '../lib/library'
 import {
   cycleRepeat,
@@ -273,10 +273,13 @@ function Rail({ pill, timeEl }: { pill: React.RefObject<HTMLDivElement>; timeEl:
         lastText = text
       }
     }
-    // just the time text and the --p leftovers, the animations run themselves
+    // just the time text and the --p leftovers, the animations run themselves. Unfocused
+    // there are no animations (see lib/progress), so every few seconds it moves them too
     const loop = () => {
+      const active = isActive()
+      if (!active && !usePlayer.getState().paused) a.sync()
       paint.current()
-      timer = window.setTimeout(loop, isActive() ? 250 : 1000)
+      timer = window.setTimeout(loop, active ? 250 : IDLE_TICK)
     }
     a.sync()
     loop()
