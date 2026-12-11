@@ -1,5 +1,6 @@
 {
   "name": "afterglow",
+  "description": "A lighter, prettier Spotify client for the Mac",
   "private": true,
   "version": "0.1.0",
   "type": "module",
