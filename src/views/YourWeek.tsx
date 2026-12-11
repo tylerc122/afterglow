@@ -300,7 +300,27 @@ const Row = memo(function Row({ t, i, on, playing }: { t: WeekTrack; i: number; 
       <Cover images={t.track.images} size="sm" className="d-art" />
       <div className="d-text">
         <div className="d-name">{t.track.name}</div>
-        <div className="d-sub">{t.track.artists.map((a) => a.name).join(', ')}</div>
+        <div className="d-sub">
+          {t.track.artists.map((a, j) => (
+            <span key={a.id + j}>
+              {j > 0 && ', '}
+              {a.id ? (
+                <a
+                  href={`/artist/${a.id}`}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    link(`/artist/${a.id}`)(e)
+                  }}
+                  onKeyDown={(e) => e.stopPropagation()}
+                >
+                  {a.name}
+                </a>
+              ) : (
+                a.name
+              )}
+            </span>
+          ))}
+        </div>
       </div>
       <div className="wk-row-why">{t.why}</div>
       <div className="wk-row-kind">{t.kind === 'new' ? 'new' : t.kind === 'deep' ? 'deep cut' : t.kind === 'rabbit' ? 'rabbit hole' : 'throwback'}</div>
