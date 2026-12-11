@@ -81,7 +81,7 @@ function Stage({ open, onClosed }: { open: boolean; onClosed: () => void }) {
       ref={root}
       style={{ ['--np1' as any]: css(pal.colors[0], 0.55), ['--np2' as any]: css(pal.colors[1], 0.4) }}
     >
-      <Glow main={false} className="np-glow" />
+      <Glow main={false} blur={26} saturate={1.1} className="np-glow" />
       <div className="np-drag" />
       <button className="np-close icon-btn" onClick={() => toggleNowPlaying(false)} aria-label="Close now playing">
         <Icon name="collapse" size={18} />

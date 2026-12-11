@@ -105,7 +105,7 @@ kbd {
   inset: -4%;
   width: 108%;
   height: 108%;
-  filter: blur(18px) saturate(1.15);
+  /* the blur and saturation are drawn into the canvas itself, see Glow.tsx */
 }
 /* keep text readable: darker toward the content, lighter up top where the art lives */
 .glow-vignette {
@@ -3315,9 +3315,6 @@ kbd {
 /* now playing's own glow: brighter, and the vignette only darkens the edges */
 .np-glow .glow-vignette {
   background: radial-gradient(130% 110% at 50% 45%, rgba(8, 8, 10, 0.34) 25%, rgba(8, 8, 10, 0.82) 100%);
-}
-.np-glow canvas {
-  filter: blur(26px) saturate(1.1);
 }
 .np-stage,
 .np-close,

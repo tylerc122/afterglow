@@ -1,6 +1,8 @@
 // The signature: a slow field of light behind everything, colored by the art.
-// Drawn on a tiny canvas (bilinear upscaling does the blur for free) at ~15fps,
-// colors ease toward the new palette over a second and a half.
+// Drawn on a tiny canvas at ~15fps, colors ease toward the new palette over a second
+// and a half. The soft blur happens on the tiny canvas too, before it's stretched over
+// the window: a css blur on the stretched canvas made the GPU keep a few window-sized
+// copies of it around, ~40 MB, for the same picture.
 
 import { useEffect, useRef } from 'react'
 import { currentPalette, useAmbient } from '../lib/ambient'
@@ -11,13 +13,45 @@ import { useUI } from '../lib/ui'
 const W = 72
 const H = 46
 
-/** `boost` brightens it (the now playing screen), `main` is the one behind the app */
-export function Glow({ main = true, boost = 1, className = '' }: { main?: boolean; boost?: number; className?: string }) {
+/**
+ * `boost` brightens it (the now playing screen), `main` is the one behind the app.
+ * `blur` is in css px of the stretched canvas, `saturate` like the css filter.
+ */
+export function Glow({
+  main = true,
+  boost = 1,
+  blur = 18,
+  saturate = 1.15,
+  className = '',
+}: {
+  main?: boolean
+  boost?: number
+  blur?: number
+  saturate?: number
+  className?: string
+}) {
   const ref = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
     const canvas = ref.current!
-    const ctx = canvas.getContext('2d')!
+    const out = canvas.getContext('2d')!
+    // the blobs are drawn here, then blurred onto the visible canvas in one go
+    const buf = document.createElement('canvas')
+    buf.width = W
+    buf.height = H
+    const ctx = buf.getContext('2d')!
+    // the blur in canvas pixels, from how wide the canvas is stretched on screen
+    let filter = ''
+    const measure = () => {
+      const px = (blur * W) / Math.max(canvas.clientWidth, 1)
+      filter = `blur(${px.toFixed(3)}px) saturate(${saturate})`
+    }
+    measure()
+    const ro = new ResizeObserver(() => {
+      measure()
+      draw()
+    })
+    ro.observe(canvas)
     let cur: RGB[] = currentPalette().colors.map((c) => [...c] as RGB)
     let target = cur
     let intensity = useAmbient.getState().intensity
@@ -78,6 +112,9 @@ export function Glow({ main = true, boost = 1, className = '' }: { main?: boolea
         ctx.fillStyle = g
         ctx.fillRect(0, 0, W, H)
       })
+      out.clearRect(0, 0, W, H)
+      out.filter = filter
+      out.drawImage(buf, 0, 0)
       return moving
     }
 
@@ -109,11 +146,12 @@ export function Glow({ main = true, boost = 1, className = '' }: { main?: boolea
     document.addEventListener('visibilitychange', wake)
     return () => {
       clearTimeout(timer)
+      ro.disconnect()
       unsub()
       offActivity()
       document.removeEventListener('visibilitychange', wake)
     }
-  }, [])
+  }, [blur, saturate])
 
   return (
     <div className={`glow ${className}`} aria-hidden="true">
