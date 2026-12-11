@@ -12,6 +12,9 @@ contextBridge.exposeInMainWorld('afterglow', {
   weeklySeed: () => ipcRenderer.invoke('weekly:seed'),
   weeklyCheck: (tracks) => ipcRenderer.invoke('weekly:check', tracks),
   onWeeklyProgress: (fn) => void ipcRenderer.on('weekly:progress', (_e, p) => fn(p)),
+  // play counts and monthly listeners, from Spotify's web player (main asks it)
+  webArtist: (id) => ipcRenderer.invoke('web:artist', id),
+  webAlbum: (id) => ipcRenderer.invoke('web:album', id),
   // what this app is playing, for tylercollo.com (main adds the secret and posts it)
   nowPlaying: (state) => ipcRenderer.send('listening:state', state),
 })

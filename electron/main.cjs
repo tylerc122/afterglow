@@ -8,6 +8,7 @@ const path = require('node:path')
 const { registerHistory, historyDir } = require('./history.cjs')
 const { registerWeekly } = require('./weekly.cjs')
 const { registerListening } = require('./listening.cjs')
+const { registerSpotifyWeb } = require('./spotify-web.cjs')
 
 // Spotify only accepts the redirect URI we registered, so the app has to live
 // at exactly this origin, packaged or not.
@@ -115,6 +116,7 @@ app.whenReady().then(async () => {
   registerHistory()
   registerWeekly({ historyDir })
   listening = registerListening({ app, ipcMain })
+  registerSpotifyWeb({ ipcMain })
   if (!DEV) await serve()
   const win = createWindow()
   // Widevine is cached after the first launch and ready almost instantly. On the
