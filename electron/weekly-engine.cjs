@@ -13,7 +13,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const T = require('./taste.cjs')
 
-const UA = 'Afterglow/0.1 ( tylercollo1@gmail.com )'
+const UA = 'Afterglow/0.1 ( https://github.com/tylerc122/afterglow )'
 const MONTH = 30 * 86_400_000
 const SIMILAR_ALGO = 'session_based_days_7500_session_300_contribution_5_threshold_10_limit_100_filter_True_skip_30'
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
