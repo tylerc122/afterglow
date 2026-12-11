@@ -37,7 +37,19 @@ export function markReady(url?: string) {
 const idle = (fn: () => void) =>
   'requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 50)
 
-/** Pull every playlist's header-size cover into the browser cache, a few at a time when idle */
+/** download only, into the HTTP cache: decoding happens on hover or when it's shown */
+function warm(url: string): Promise<void> {
+  if (ready.has(url)) return Promise.resolve()
+  return fetch(url, { mode: 'cors', credentials: 'omit' })
+    .then((r) => r.arrayBuffer())
+    .then(() => {}, () => {})
+}
+
+/**
+ * Pull every playlist's header-size cover into the browser cache, a few at a time
+ * when idle. Just the download: decoding all of them up front held ~130 MB of
+ * pictures in memory for the first minute after every launch.
+ */
 export function warmCovers() {
   const { order, playlists } = useLibrary.getState()
   const urls = order.flatMap((id) => [playlists[id]?.images.sm, playlists[id]?.images.lg]).filter(Boolean) as string[]
@@ -46,7 +58,7 @@ export function warmCovers() {
     const batch = urls.slice(i, i + 6)
     i += 6
     if (!batch.length) return
-    Promise.all(batch.map(prefetch)).then(() => idle(step))
+    Promise.all(batch.map(warm)).then(() => idle(step))
   }
   idle(step)
 }
